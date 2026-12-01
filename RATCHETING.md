@@ -87,4 +87,14 @@ isolation first — never build-test against a live, in-use instance.
     `MANAGER_NOTES.md` stating what was ratcheted, into what, and that it
     was verified live.
 
+A reference implementation of this mechanism lives in this repo at
+`tools/ratcheted-deploy.sh`:
+
+```
+tools/ratcheted-deploy.sh <repo_dir> <target_ref> <compose_project_name> <app_service> "<description>"
+```
+
+Any agent enforcing the Deploy Ratchet should use this (or an equivalent
+that implements the same five rules), not a bespoke one-off per project.
+
 **Always look for the next click.**
