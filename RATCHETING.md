@@ -58,4 +58,33 @@ Progress is verified against both functional and security engineering principles
 - **Party Mode:** For high-stakes decisions, invoke multiple personas (Architect, Guardian, Challenger) to stress-test the solution.
 - **Party Mode:** For high-stakes decisions, invoke multiple personas (Architect, Guardian, Challenger) to stress-test the solution.
 
+## 🏗️ The Deploy Ratchet (Isolated Verification)
+
+The tag is the click for *code*. For anything that gets **deployed to a
+running service**, the click only counts once it has been verified in
+isolation first — never build-test against a live, in-use instance.
+
+1.  **One Deployer Per Host**: Multiple agents may push commits to GitHub —
+    that's the shared record, and GitFlow reconciles it. But only one
+    designated agent/owner deploys to any given live host or service. Other
+    agents land code on the branch; they do not touch the running
+    container, process, or environment directly.
+2.  **Isolated Build-Verify Before Merge**: Before merging a target ref into
+    `main`, build and run it in an isolated worktree/sandbox under a
+    throwaway name — never against the real environment. Only if that
+    passes does the merge (and the tag) happen.
+3.  **Merge-and-Tag, Then Swap**: The live swap (restarting the real
+    service with the new build) happens strictly *after* the merge and tag,
+    never before. If the merge-verify step fails, nothing is merged and
+    nothing is deployed — the previous click stands untouched.
+4.  **Fail Loud, Don't Auto-Repair Blindly**: If the live swap itself comes
+    up unhealthy after a clean merge, flag it for manual intervention
+    rather than silently forcing an automatic rollback deploy. The tag/code
+    state is already safe in git; the live environment is a separate,
+    deliberate decision.
+5.  **The Click Still Gets Communicated**: A successful deploy ratchet ends
+    the same way every ratchet does — an explicit entry in
+    `MANAGER_NOTES.md` stating what was ratcheted, into what, and that it
+    was verified live.
+
 **Always look for the next click.**
