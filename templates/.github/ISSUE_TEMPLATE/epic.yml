@@ -1,0 +1,32 @@
+name: Epic
+description: One area of the PRD. Slices hang under it as sub-issues.
+title: "Epic: <area>"
+labels: ["epic"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What this area delivers, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: stories
+    attributes:
+      label: Stories
+      description: Story IDs from docs/prd.md in this epic, with current status.
+      placeholder: |
+        - US-03 — partial
+        - US-04 — not started
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: The condition that closes this epic.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Keep at most 3–5 open slices under this epic. Slice more as clicks land.

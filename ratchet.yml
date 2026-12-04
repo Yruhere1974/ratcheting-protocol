@@ -1,0 +1,18 @@
+# ratchet.yml — the protocol repo's own mode. See playbooks/modes.md.
+protocol: v2026.12.01
+phase: 2              # 1 discovery & foundation | 2 slicing | 3 brownfield rigor
+checkin_level: 1      # 0 direct | 1 solo branches | 2 team flow
+production: false
+unattended_agents: false
+ai_review: false
+
+lead: "@Yruhere1974"
+release_owner: "@Yruhere1974"
+deployer: "none"      # the protocol repo isn't deployed
+
+thresholds:
+  concurrent_writers: 2
+  afk_share: 0.5
+
+history:
+  - { date: 2026-12-01, phase: 2, level: 1, by: "@Yruhere1974", why: "v2 restructure; protocol past its big swing" }

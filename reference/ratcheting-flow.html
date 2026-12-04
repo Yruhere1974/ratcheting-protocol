@@ -1,0 +1,557 @@
+<title>Ratcheting Protocol Flow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: fourth sheet in the series. Process flow: three diagrams (Phase 1, the slice loop, switching modes), then one project traced end to end.
+   Colour = role: blue = you / decisions, amber = work and agents, red = gates and checks, ink = tags (the click). */
+:root {
+  --bg: #E9ECEA;
+  --surface: #F6F7F5;
+  --ink: #182024;
+  --muted: #586368;
+  --rule: #C6CDCB;
+  --brake: #C23A2B;
+  --steer: #2D5E86;
+  --go: #A86A00;
+  --steel: #6E7B80;
+  --brake-wash: #F3DCD8;
+  --steer-wash: #D9E5EF;
+  --go-wash: #F2E4C8;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+    --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+    --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+  --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+  --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap {
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+  display: flex; flex-direction: column; gap: 72px;
+}
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+p { margin: 0; }
+code { font-family: var(--mono); font-size: .88em; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.section-head { display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+h2 { font-size: clamp(26px, 3.6vw, 38px); font-weight: 800; font-stretch: 112%; line-height: 1.05; letter-spacing: -.01em; }
+.lede { color: var(--muted); font-size: 17px; }
+section { display: flex; flex-direction: column; gap: 24px; }
+.panel { border: 2px solid var(--ink); background: var(--surface); }
+
+/* Hero */
+.hero { display: flex; flex-direction: column; gap: 18px; padding-bottom: 28px; border-bottom: 3px solid var(--ink); }
+.hero h1 { font-size: clamp(44px, 8vw, 96px); font-weight: 800; font-stretch: 62%; line-height: .9; text-transform: uppercase; }
+.hero h1 span { display: block; font-stretch: 125%; font-size: .45em; letter-spacing: .02em; color: var(--go); }
+.hero p.definition { font-size: 19px; max-width: 60ch; }
+
+/* Overview strip */
+.overview { display: grid; grid-template-columns: minmax(0, .8fr) auto minmax(0, 1.2fr) auto minmax(0, 1.2fr) auto minmax(0, 1.2fr); align-items: stretch; }
+.ov { padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ov .k { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ov h3 { font-size: 20px; font-weight: 800; font-stretch: 100%; }
+.ov p { font-size: 13.5px; color: var(--muted); }
+.ov code { color: var(--ink); }
+.gate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 6px; background: var(--brake-wash); border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); min-width: 74px; }
+.gate b { font-family: var(--display); font-size: 22px; color: var(--brake); line-height: 1; }
+.gate span { font-family: var(--mono); font-size: 10.5px; color: var(--brake); text-align: center; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--mono); font-size: 12px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 18px; height: 12px; display: inline-block; border: 2px solid; }
+.sw.you { border-color: var(--steer); background: var(--steer-wash); }
+.sw.work { border-color: var(--go); background: var(--go-wash); }
+.sw.gate { border-color: var(--brake); background: var(--brake-wash); }
+.sw.dia { width: 12px; height: 12px; transform: rotate(45deg); border-color: var(--brake); background: var(--surface); }
+.tagchip { background: var(--ink); color: var(--bg); padding: 0 6px; font-size: 11px; }
+
+/* Diagrams */
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.diagram { overflow-x: auto; padding: 12px; }
+.diagram svg { display: block; width: 100%; min-width: 940px; height: auto; color: var(--ink); }
+figcaption { font-size: 14px; color: var(--muted); max-width: 86ch; }
+svg text { font-family: var(--body); fill: var(--ink); }
+svg .t { font-family: var(--display); font-weight: 700; font-size: 14.5px; }
+svg .s { font-size: 11px; fill: var(--muted); }
+svg .cmd { font-family: var(--mono); font-size: 10.5px; fill: var(--go); }
+svg .lbl { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); }
+svg .lbl-red { font-family: var(--mono); font-size: 10.5px; fill: var(--brake); }
+svg .lbl-blue { font-family: var(--mono); font-size: 10.5px; fill: var(--steer); }
+svg .b-you { fill: var(--steer-wash); stroke: var(--steer); stroke-width: 2; }
+svg .b-work { fill: var(--go-wash); stroke: var(--go); stroke-width: 2; }
+svg .b-plain { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+svg .b-gate { fill: var(--brake-wash); stroke: var(--brake); stroke-width: 2; }
+svg .b-dia { fill: var(--surface); stroke: var(--brake); stroke-width: 2; }
+svg .b-tag { fill: var(--ink); }
+svg .t-tag { font-family: var(--display); font-weight: 700; font-size: 14.5px; fill: var(--bg); }
+svg .s-tag { font-size: 11px; fill: var(--bg); opacity: .8; }
+svg .e { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+svg .e-red { fill: none; stroke: var(--brake); stroke-width: 1.5; }
+svg .e-blue { fill: none; stroke: var(--steer); stroke-width: 1.5; }
+svg .e-dash { fill: none; stroke: var(--steel); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .h { fill: var(--ink); }
+svg .h-red { fill: var(--brake); }
+svg .h-blue { fill: var(--steer); }
+svg .h-steel { fill: var(--steel); }
+
+/* Switch strip */
+.switch { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.sw-step { padding: 16px 16px 18px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; min-width: 0; position: relative; }
+.sw-step:first-child { border-left: 0; }
+.sw-step .n { font-family: var(--display); font-weight: 800; font-stretch: 62%; font-size: 26px; line-height: 1; color: var(--steer); }
+.sw-step h3 { font-size: 16.5px; font-weight: 700; font-stretch: 100%; }
+.sw-step p { font-size: 13px; color: var(--muted); }
+.sw-step code { color: var(--ink); font-size: 12px; }
+.sw-step.decide { background: var(--steer-wash); }
+.sw-step.check { background: var(--brake-wash); }
+.sw-step.check .n { color: var(--brake); }
+
+/* Walkthrough */
+.walk { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 14.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 400; border-bottom: 2px solid var(--ink); position: sticky; top: 0; background: var(--surface); }
+td.when { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; color: var(--muted); }
+td.how { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+td.how span { display: block; }
+td.mode { white-space: nowrap; }
+.pill { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 2px 8px; border: 1.5px solid; text-transform: uppercase; letter-spacing: .04em; }
+.p1 { color: var(--go); background: var(--go-wash); }
+.p2 { color: var(--steer); background: var(--steer-wash); }
+.p3 { color: var(--brake); background: var(--brake-wash); }
+.p-inf { color: var(--steel); background: var(--surface); border-style: dashed; }
+tr.milestone td { background: var(--bg); }
+tr.milestone td:nth-child(2) { font-weight: 600; }
+.refused { color: var(--brake); }
+
+footer { border-top: 1px solid var(--rule); padding-top: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; max-width: 92ch; }
+footer a { color: var(--steer); }
+a:focus-visible { outline: 2px solid var(--steer); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .overview { grid-template-columns: 1fr; }
+  .gate { flex-direction: row; border-left: 0; border-right: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .switch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sw-step { border-left: 1px solid var(--rule) !important; border-top: 1px solid var(--rule); }
+  .sw-step:nth-child(odd) { border-left: 0 !important; }
+  .sw-step:nth-child(-n+2) { border-top: 0; }
+}
+@media (max-width: 560px) {
+  .switch { grid-template-columns: 1fr; }
+  .sw-step { border-left: 0 !important; }
+  .sw-step:nth-child(2) { border-top: 1px solid var(--rule); }
+}
+</style>
+
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">Ratcheting Protocol · process flow · v2026.12.01</p>
+    <h1>Ratcheting Protocol Flow<span>From the first transcript to steady state</span></h1>
+    <p class="definition">How work moves through the protocol: the Phase 1 foundation, the slice loop every change goes through afterwards, and how the repo switches mode as it grows. At the end, one example project traced step by step with the actual commands.</p>
+  </header>
+
+  <!-- OVERVIEW -->
+  <section aria-labelledby="ov-h">
+    <div class="section-head">
+      <p class="eyebrow">The big picture</p>
+      <h2 id="ov-h">Three phases, two gates</h2>
+    </div>
+    <div class="overview panel">
+      <div class="ov"><span class="k">Start</span><h3>Scaffold</h3><p><code>new-project.sh</code> copies the protocol and 16 skills in. <code>--existing</code> for a takeover jumps to Phase 3; <code>--profile infra</code> for an infra repo.</p></div>
+      <div class="gate" aria-hidden="true"><b>→</b></div>
+      <div class="ov"><span class="k">Phase 1 · Level 0</span><h3>Discovery &amp; Foundation</h3><p>Sources, SMEs, data, design, skeleton, PRD, then best-of-N swings.</p></div>
+      <div class="gate"><b>◆</b><span>v0 gate</span></div>
+      <div class="ov"><span class="k">Phase 2 · Level 1 → 2</span><h3>Slicing</h3><p>Every change is an issue, a typed branch, a PR, a squash merge and a logged click.</p></div>
+      <div class="gate"><b>◆</b><span>signals + lead</span></div>
+      <div class="ov"><span class="k">Phase 3 · Level 1–2</span><h3>Brownfield Rigor</h3><p>Same loop, heavier brakes: three review layers, ratchets, then unattended agents.</p></div>
+    </div>
+    <div class="legend"><span><i class="sw you"></i>you / a decision</span><span><i class="sw work"></i>work, branches, agents</span><span><i class="sw gate"></i>gate or check</span><span><i class="sw dia"></i>decision point</span><span><i class="tagchip">tag</i>the click</span><span style="color:var(--go)">mono amber = branch or command</span></div>
+  </section>
+
+  <!-- PHASE 1 -->
+  <section aria-labelledby="p1-h">
+    <div class="section-head">
+      <p class="eyebrow">Flow 1 · Phase 1</p>
+      <h2 id="p1-h">Building the foundation</h2>
+      <p class="lede">The top row gathers and decides. The bottom row builds, right to left, and ends at the v0 gate. Two loops send work back: unknowns go to a spike, and a PRD that isn't ready goes back to the SMEs.</p>
+    </div>
+    <figure>
+      <div class="diagram panel">
+        <svg viewBox="0 0 1100 350" role="img" aria-label="Phase 1 flow. Top row: scaffold with new-project.sh, then source intake, SME capture, data and schemas, design grill. An 'unknown?' decision sends open questions to a spike branch whose answer becomes an ADR and returns to the grill. Otherwise the flow drops to the bottom row and runs right to left: stack and conventions on chore/v0-skeleton with the v0-skeleton tag, then PRD and readiness, which can send work back to SME capture if not ready, then several swing branches with previews, then the v0 gate decision. Failing findings are fixed on the chosen swing branch. Passing produces the v0 tag and the switch to Phase 2.">
+          <defs>
+            <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h"/></marker>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h-red"/></marker>
+            <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h-blue"/></marker>
+            <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h-steel"/></marker>
+          </defs>
+
+          <!-- Row 1 -->
+          <rect class="b-plain" x="20" y="40" width="150" height="64"/>
+          <text class="t" x="95" y="64" text-anchor="middle">Scaffold</text>
+          <text class="cmd" x="95" y="84" text-anchor="middle">new-project.sh</text>
+          <text class="cmd" x="95" y="97" text-anchor="middle">setup-repo --level 0</text>
+
+          <rect class="b-you" x="215" y="40" width="150" height="64"/>
+          <text class="t" x="290" y="64" text-anchor="middle">1 · Sources</text>
+          <text class="s" x="290" y="82" text-anchor="middle">register + one extraction</text>
+          <text class="s" x="290" y="96" text-anchor="middle">per source, with citations</text>
+
+          <rect class="b-you" x="410" y="40" width="150" height="64"/>
+          <text class="t" x="485" y="64" text-anchor="middle">2 · SME capture</text>
+          <text class="s" x="485" y="82" text-anchor="middle">open questions, playback,</text>
+          <text class="s" x="485" y="96" text-anchor="middle">role matrix · ops / IT SME</text>
+
+          <rect class="b-you" x="605" y="40" width="150" height="64"/>
+          <text class="t" x="680" y="64" text-anchor="middle">3 · Data &amp; schemas</text>
+          <text class="s" x="680" y="82" text-anchor="middle">real first, then a seeded</text>
+          <text class="s" x="680" y="96" text-anchor="middle">synthetic generator</text>
+
+          <rect class="b-you" x="800" y="40" width="150" height="64"/>
+          <text class="t" x="875" y="64" text-anchor="middle">4 · Design grill</text>
+          <text class="s" x="875" y="82" text-anchor="middle">ADRs, threat model,</text>
+          <text class="s" x="875" y="96" text-anchor="middle">infra branch, contract</text>
+
+          <line class="e" x1="170" y1="72" x2="211" y2="72" marker-end="url(#a)"/>
+          <line class="e" x1="365" y1="72" x2="406" y2="72" marker-end="url(#a)"/>
+          <line class="e" x1="560" y1="72" x2="601" y2="72" marker-end="url(#a)"/>
+          <line class="e" x1="755" y1="72" x2="796" y2="72" marker-end="url(#a)"/>
+
+          <!-- Unknown? decision and spike loop -->
+          <polygon class="b-dia" points="875,140 932,172 875,204 818,172"/>
+          <text class="t" x="875" y="176" text-anchor="middle" style="font-size:13px">Unknown?</text>
+          <line class="e" x1="875" y1="104" x2="875" y2="136" marker-end="url(#a)"/>
+
+          <rect class="b-work" x="968" y="148" width="118" height="50"/>
+          <text class="t" x="1027" y="168" text-anchor="middle">Spike</text>
+          <text class="cmd" x="1027" y="186" text-anchor="middle">spike/&lt;topic&gt;</text>
+          <line class="e" x1="932" y1="172" x2="964" y2="172" marker-end="url(#a)"/>
+          <text class="lbl" x="948" y="164" text-anchor="middle">yes</text>
+          <path class="e-dash" d="M1027,148 V60 H954" marker-end="url(#as)"/>
+          <text class="lbl" x="1020" y="118" text-anchor="end">answer → ADR</text>
+          <text class="lbl" x="1020" y="131" text-anchor="end">archive tag</text>
+
+          <!-- Row 2 (right to left) -->
+          <line class="e" x1="875" y1="204" x2="875" y2="236" marker-end="url(#a)"/>
+          <text class="lbl" x="883" y="224">no</text>
+
+          <rect class="b-you" x="800" y="240" width="150" height="64"/>
+          <text class="t" x="875" y="263" text-anchor="middle">5 · Stack &amp; rules</text>
+          <text class="cmd" x="875" y="281" text-anchor="middle">chore/v0-skeleton</text>
+          <text class="s" x="875" y="296" text-anchor="middle">infra skeleton first</text>
+          <rect class="b-tag" x="820" y="314" width="110" height="22"/>
+          <text class="s-tag" x="875" y="329" text-anchor="middle" style="opacity:1">tag v0-skeleton</text>
+
+          <rect class="b-you" x="605" y="240" width="150" height="64"/>
+          <text class="t" x="680" y="263" text-anchor="middle">6 · PRD + readiness</text>
+          <text class="s" x="680" y="281" text-anchor="middle">stories US-01… with sources</text>
+          <text class="s" x="680" y="296" text-anchor="middle">Party Mode if high stakes</text>
+
+          <rect class="b-work" x="410" y="240" width="150" height="64"/>
+          <text class="t" x="485" y="263" text-anchor="middle">7 · Big swings</text>
+          <text class="cmd" x="485" y="281" text-anchor="middle">swing/a  swing/b …</text>
+          <text class="s" x="485" y="296" text-anchor="middle">one PR + preview each</text>
+
+          <polygon class="b-dia" points="290,232 350,272 290,312 230,272"/>
+          <text class="t" x="290" y="268" text-anchor="middle" style="font-size:13px">v0 gate</text>
+          <text class="s" x="290" y="283" text-anchor="middle">joint: app + infra</text>
+
+          <rect class="b-tag" x="20" y="240" width="150" height="64"/>
+          <text class="t-tag" x="95" y="266" text-anchor="middle">tag v0</text>
+          <text class="s-tag" x="95" y="284" text-anchor="middle">merge winner (merge commit)</text>
+          <text class="s-tag" x="95" y="297" text-anchor="middle">→ Phase 2 · Level 1</text>
+
+          <line class="e" x1="800" y1="272" x2="759" y2="272" marker-end="url(#a)"/>
+          <line class="e" x1="605" y1="272" x2="564" y2="272" marker-end="url(#a)"/>
+          <line class="e" x1="410" y1="272" x2="354" y2="272" marker-end="url(#a)"/>
+          <line class="e" x1="230" y1="272" x2="174" y2="272" marker-end="url(#a)"/>
+          <text class="lbl" x="202" y="264" text-anchor="middle">pass</text>
+
+          <!-- not ready → back to SMEs -->
+          <path class="e-blue" d="M680,240 V214 H485 V108" marker-end="url(#ab)"/>
+          <text class="lbl-blue" x="583" y="208" text-anchor="middle">not ready: open questions</text>
+
+          <!-- gate findings → fix on swing branch -->
+          <path class="e-red" d="M290,312 V334 H485 V308" marker-end="url(#ar)"/>
+          <text class="lbl-red" x="388" y="330" text-anchor="middle">small findings: fix on the swing</text>
+          <text class="lbl" x="22" y="322">losers → archive tags</text>
+        </svg>
+      </div>
+      <figcaption>Each step has a skill (<code>ratchet-source-extract</code>, <code>-sme-interview</code>, <code>-design-grill</code>, <code>-spike</code>, <code>-conventions</code>, <code>-preview</code>, <code>-v0-gate</code>). Infrastructure is decided in the same grill and built as a second track from step 5 (Flow 4). Steps 1–3 can be spread across people. From the design grill on, one owner drives. Nothing from the swings is locked in until the v0 gate passes: compare the swings, use the chosen one in its preview with every role, review its structure and auth, then merge, tag and switch mode.</figcaption>
+    </figure>
+  </section>
+
+  <!-- THE SLICE LOOP -->
+  <section aria-labelledby="loop-h">
+    <div class="section-head">
+      <p class="eyebrow">Flow 2 · Phases 2 and 3</p>
+      <h2 id="loop-h">The slice loop every change goes through</h2>
+      <p class="lede">After v0, all work is this loop. The check-in level changes who may merge; the phase changes how many review layers there are and whether agents start work on their own.</p>
+    </div>
+    <figure>
+      <div class="diagram panel">
+        <svg viewBox="0 0 1120 370" role="img" aria-label="Slice loop. Top row: the board of issues, created by slice-prd from the PRD and fed by QA, bugs and nightly scans; pick the oldest unblocked issue and assign it as the lock (in Phase 3, triggers start unattended agents here); branch by work type and run --whereami; build test-first with implement-slice; open a PR. Checks decision: ci, security and ratchet-status; failures go back to build. Bottom row right to left: review, by an AI reviewer in a fresh session and a human, with the SecOps Challenger when labeled security; squash merge into develop, at Level 2 only after an independent approval; log the click; a release decision. If releasing, the deploy ratchet verifies in isolation, fast-forwards main and tags it. Either way the loop returns to the board.">
+          <defs>
+            <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h"/></marker>
+            <marker id="br" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h-red"/></marker>
+            <marker id="bs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h-steel"/></marker>
+          </defs>
+
+          <!-- Phase 3 trigger annotation -->
+          <text class="lbl" x="305" y="18" text-anchor="middle">Phase 3: triggers start AFK agents here</text>
+          <line class="e-dash" x1="305" y1="23" x2="305" y2="44" marker-end="url(#bs)"/>
+
+          <!-- Top row -->
+          <rect class="b-you" x="20" y="50" width="160" height="70"/>
+          <text class="t" x="100" y="74" text-anchor="middle">Board</text>
+          <text class="cmd" x="100" y="92" text-anchor="middle">slice-prd · setup-repo</text>
+          <text class="s" x="100" y="108" text-anchor="middle">3–5 open slices per epic</text>
+
+          <rect class="b-you" x="225" y="50" width="160" height="70"/>
+          <text class="t" x="305" y="74" text-anchor="middle">Pick + assign</text>
+          <text class="s" x="305" y="92" text-anchor="middle">oldest unblocked issue</text>
+          <text class="s" x="305" y="108" text-anchor="middle">assignment = the lock</text>
+
+          <rect class="b-work" x="430" y="50" width="160" height="70"/>
+          <text class="t" x="510" y="74" text-anchor="middle">Branch by type</text>
+          <text class="cmd" x="510" y="92" text-anchor="middle">feature/12-…  fix/57-…</text>
+          <text class="cmd" x="510" y="108" text-anchor="middle">ratchet-status --whereami</text>
+
+          <rect class="b-work" x="635" y="50" width="160" height="70"/>
+          <text class="t" x="715" y="74" text-anchor="middle">Build test-first</text>
+          <text class="cmd" x="715" y="92" text-anchor="middle">implement-slice</text>
+          <text class="s" x="715" y="108" text-anchor="middle">fix/: failing test first</text>
+
+          <rect class="b-work" x="840" y="50" width="160" height="70"/>
+          <text class="t" x="920" y="74" text-anchor="middle">Open PR</text>
+          <text class="s" x="920" y="92" text-anchor="middle">Closes #n · evidence</text>
+          <text class="s" x="920" y="108" text-anchor="middle">L2: rebase on develop</text>
+
+          <line class="e" x1="180" y1="85" x2="221" y2="85" marker-end="url(#b)"/>
+          <line class="e" x1="385" y1="85" x2="426" y2="85" marker-end="url(#b)"/>
+          <line class="e" x1="590" y1="85" x2="631" y2="85" marker-end="url(#b)"/>
+          <line class="e" x1="795" y1="85" x2="836" y2="85" marker-end="url(#b)"/>
+
+          <!-- Checks decision -->
+          <polygon class="b-dia" points="920,150 990,190 920,230 850,190"/>
+          <text class="t" x="920" y="186" text-anchor="middle" style="font-size:13px">Checks</text>
+          <text class="s" x="920" y="201" text-anchor="middle">ci · security · ratchet</text>
+          <line class="e" x1="920" y1="120" x2="920" y2="146" marker-end="url(#b)"/>
+          <path class="e-red" d="M850,190 H715 V124" marker-end="url(#br)"/>
+          <text class="lbl-red" x="790" y="182" text-anchor="middle">fail: fix and push</text>
+          <text class="lbl" x="998" y="168">auto-labels:</text>
+          <text class="lbl" x="998" y="181">deps → security</text>
+          <text class="lbl" x="998" y="194">ratchet.yml → hitl</text>
+
+          <!-- Bottom row (right to left) -->
+          <line class="e" x1="920" y1="230" x2="920" y2="256" marker-end="url(#b)"/>
+          <text class="lbl" x="928" y="248">pass</text>
+
+          <rect class="b-gate" x="840" y="260" width="160" height="76"/>
+          <text class="t" x="920" y="283" text-anchor="middle">Review</text>
+          <text class="s" x="920" y="300" text-anchor="middle">AI reviewer, fresh session</text>
+          <text class="s" x="920" y="313" text-anchor="middle">+ human (security/hitl)</text>
+          <text class="s" x="920" y="326" text-anchor="middle">security → Challenger</text>
+
+          <rect class="b-work" x="635" y="260" width="160" height="76"/>
+          <text class="t" x="715" y="283" text-anchor="middle">Squash merge</text>
+          <text class="s" x="715" y="300" text-anchor="middle">into develop</text>
+          <text class="s" x="715" y="313" text-anchor="middle">L1: self-merge after CI</text>
+          <text class="s" x="715" y="326" text-anchor="middle">L2: independent approval</text>
+
+          <rect class="b-you" x="430" y="260" width="160" height="76"/>
+          <text class="t" x="510" y="283" text-anchor="middle">Log the click</text>
+          <text class="s" x="510" y="300" text-anchor="middle">solo: MANAGER_NOTES</text>
+          <text class="s" x="510" y="313" text-anchor="middle">team: issue comment</text>
+          <text class="s" x="510" y="326" text-anchor="middle">story status in PRD</text>
+
+          <polygon class="b-dia" points="305,258 365,298 305,338 245,298"/>
+          <text class="t" x="305" y="295" text-anchor="middle" style="font-size:13px">Release?</text>
+          <text class="s" x="305" y="310" text-anchor="middle">set of slices done</text>
+
+          <rect class="b-tag" x="20" y="260" width="160" height="76"/>
+          <text class="t-tag" x="100" y="283" text-anchor="middle">Deploy ratchet</text>
+          <text class="s-tag" x="100" y="300" text-anchor="middle">named deployer only</text>
+          <text class="s-tag" x="100" y="313" text-anchor="middle">verify · contract · tag</text>
+          <text class="s-tag" x="100" y="326" text-anchor="middle">L2: from release/…</text>
+
+          <line class="e" x1="840" y1="298" x2="799" y2="298" marker-end="url(#b)"/>
+          <line class="e" x1="635" y1="298" x2="594" y2="298" marker-end="url(#b)"/>
+          <line class="e" x1="430" y1="298" x2="369" y2="298" marker-end="url(#b)"/>
+          <line class="e" x1="245" y1="298" x2="184" y2="298" marker-end="url(#b)"/>
+          <text class="lbl" x="215" y="290" text-anchor="middle">yes</text>
+
+          <!-- back to the board -->
+          <path class="e" d="M100,260 V124" marker-end="url(#b)"/>
+          <path class="e" d="M305,258 V190 H100"/>
+          <text class="lbl" x="313" y="232">no</text>
+          <text class="lbl" x="200" y="184" text-anchor="middle">next issue</text>
+
+          <!-- new issues in -->
+          <text class="lbl" x="108" y="146">QA, bugs, nightly</text>
+          <text class="lbl" x="108" y="159">scans → new issues</text>
+        </svg>
+      </div>
+      <figcaption>The branch type decides what the checks demand: <code>fix/</code> and <code>hotfix/</code> PRs must add a test, <code>docs/</code> may only touch docs, <code>spike/</code> never merges. A hotfix takes a short path: branch from <code>main</code>, test, PR, then straight into the deploy ratchet. Only the deployer named in <code>ratchet.yml</code> can run it; a failed attempt opens a <code>deploy-failure</code> issue, and the back-merge into <code>develop</code> arrives as a PR.</figcaption>
+    </figure>
+  </section>
+
+  <!-- SWITCHING -->
+  <section aria-labelledby="sw-h">
+    <div class="section-head">
+      <p class="eyebrow">Flow 3 · Changing mode</p>
+      <h2 id="sw-h">How the repo moves up a level or phase</h2>
+      <p class="lede">The tools watch and recommend; a person decides; the change goes through the same PR process as code; then the GitHub side follows.</p>
+    </div>
+    <div class="switch panel">
+      <div class="sw-step"><span class="n">1</span><h3>Signals</h3><p><code>ratchet-status.sh</code> counts writers, AFK share, contributors, production use, and spots drift.</p></div>
+      <div class="sw-step"><span class="n">2</span><h3>Recommendation</h3><p>The weekly workflow opens one <em>Ratchet status</em> issue, e.g. "3 writers → Level 2 recommended".</p></div>
+      <div class="sw-step decide"><span class="n">3</span><h3>The lead decides</h3><p>Agents keep following the declared mode until this happens.</p></div>
+      <div class="sw-step"><span class="n">4</span><h3>PR to ratchet.yml</h3><p>On <code>chore/</code>, with a history entry. Going down needs an ADR.</p></div>
+      <div class="sw-step check"><span class="n">5</span><h3>CI checks it</h3><p><code>--check-state-change</code> refuses a switch without history, or a downgrade without an ADR.</p></div>
+      <div class="sw-step"><span class="n">6</span><h3>Apply + brief</h3><p><code>setup-repo.sh --level N</code> updates the rulesets. Agents pick up the new mode at their next sync.</p></div>
+    </div>
+  </section>
+
+  <!-- INFRA -->
+  <section aria-labelledby="inf-h">
+    <div class="section-head">
+      <p class="eyebrow">Flow 4 · The infra track</p>
+      <h2 id="inf-h">How an infrastructure change reaches the real thing</h2>
+      <p class="lede">In an infra repo the plan is the test, and only the pipeline applies. Production waits for a person to read the exact plan that will run. Every night, live is compared with the code.</p>
+    </div>
+    <figure>
+      <div class="diagram panel">
+        <svg viewBox="0 0 1120 300" role="img" aria-label="Infra flow. Top row: a pull request gets a plan posted per environment by infra-plan, with destroys labeled hitl; merging to develop makes the pipeline apply dev and staging and verify with an empty re-plan; a v* tag makes the pipeline plan production; a reviewer in the production environment reads that plan and approves; the pipeline applies exactly that plan and verifies. Bottom row, nightly: infra-drift plans every environment against live; if there are changes it opens a drift issue, which is fixed forward with a new pull request that re-enters the top row; if not, any open drift issue is closed.">
+          <defs>
+            <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h"/></marker>
+            <marker id="cr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="h-red"/></marker>
+          </defs>
+
+          <!-- Top row: change → apply -->
+          <rect class="b-work" x="20" y="40" width="160" height="74"/>
+          <text class="t" x="100" y="63" text-anchor="middle">PR: plan posted</text>
+          <text class="cmd" x="100" y="81" text-anchor="middle">infra-plan check</text>
+          <text class="s" x="100" y="97" text-anchor="middle">per environment</text>
+          <text class="s" x="100" y="109" text-anchor="middle">destroys → hitl</text>
+
+          <rect class="b-plain" x="220" y="40" width="160" height="74"/>
+          <text class="t" x="300" y="63" text-anchor="middle">Apply dev + staging</text>
+          <text class="s" x="300" y="81" text-anchor="middle">pipeline, on merge</text>
+          <text class="s" x="300" y="97" text-anchor="middle">re-plan must be empty</text>
+          <text class="cmd" x="300" y="109" text-anchor="middle">env: staging</text>
+
+          <rect class="b-plain" x="420" y="40" width="160" height="74"/>
+          <text class="t" x="500" y="63" text-anchor="middle">Plan production</text>
+          <text class="s" x="500" y="81" text-anchor="middle">on a v* tag</text>
+          <text class="s" x="500" y="97" text-anchor="middle">plan saved as artifact</text>
+
+          <polygon class="b-dia" points="700,37 770,77 700,117 630,77"/>
+          <text class="t" x="700" y="73" text-anchor="middle" style="font-size:13px">Reviewer</text>
+          <text class="s" x="700" y="88" text-anchor="middle">reads the plan</text>
+
+          <rect class="b-tag" x="820" y="40" width="160" height="74"/>
+          <text class="t-tag" x="900" y="63" text-anchor="middle">Apply production</text>
+          <text class="s-tag" x="900" y="81" text-anchor="middle">exactly that plan</text>
+          <text class="s-tag" x="900" y="97" text-anchor="middle">re-plan must be empty</text>
+
+          <line class="e" x1="180" y1="77" x2="216" y2="77" marker-end="url(#c)"/>
+          <text class="lbl" x="198" y="69" text-anchor="middle">merge</text>
+          <line class="e" x1="380" y1="77" x2="416" y2="77" marker-end="url(#c)"/>
+          <text class="lbl" x="398" y="69" text-anchor="middle">tag</text>
+          <line class="e" x1="580" y1="77" x2="626" y2="77" marker-end="url(#c)"/>
+          <line class="e" x1="770" y1="77" x2="816" y2="77" marker-end="url(#c)"/>
+          <text class="lbl" x="793" y="69" text-anchor="middle">approve</text>
+          <text class="lbl-red" x="1000" y="70">agents and people</text>
+          <text class="lbl-red" x="1000" y="84">never apply</text>
+
+          <!-- Bottom row: nightly drift (right to left) -->
+          <rect class="b-plain" x="820" y="190" width="160" height="70"/>
+          <text class="t" x="900" y="214" text-anchor="middle">Nightly: plan vs live</text>
+          <text class="cmd" x="900" y="232" text-anchor="middle">infra-drift</text>
+          <text class="s" x="900" y="248" text-anchor="middle">every environment</text>
+
+          <polygon class="b-dia" points="700,185 765,225 700,265 635,225"/>
+          <text class="t" x="700" y="229" text-anchor="middle" style="font-size:13px">Drift?</text>
+
+          <rect class="b-gate" x="420" y="190" width="160" height="70"/>
+          <text class="t" x="500" y="214" text-anchor="middle">Drift issue</text>
+          <text class="s" x="500" y="232" text-anchor="middle">one per environment</text>
+          <text class="s" x="500" y="248" text-anchor="middle">labels: drift · bug</text>
+
+          <rect class="b-you" x="220" y="190" width="160" height="70"/>
+          <text class="t" x="300" y="214" text-anchor="middle">Fix forward</text>
+          <text class="s" x="300" y="232" text-anchor="middle">a PR (code ← live)</text>
+          <text class="s" x="300" y="248" text-anchor="middle">never hand-edit live</text>
+
+          <line class="e" x1="820" y1="225" x2="769" y2="225" marker-end="url(#c)"/>
+          <line class="e-red" x1="635" y1="225" x2="584" y2="225" marker-end="url(#cr)"/>
+          <text class="lbl-red" x="610" y="217" text-anchor="middle">yes</text>
+          <line class="e" x1="420" y1="225" x2="384" y2="225" marker-end="url(#c)"/>
+          <path class="e" d="M220,225 H100 V118" marker-end="url(#c)"/>
+          <text class="lbl" x="108" y="170">new PR</text>
+          <path class="e" d="M700,265 V286 H900 V264" marker-end="url(#c)"/>
+          <text class="lbl" x="800" y="281" text-anchor="middle">no: close any open drift issue</text>
+        </svg>
+      </div>
+      <figcaption>Set up with <code>new-project.sh --profile infra</code> and <code>setup-repo.sh --profile infra --reviewer &lt;login&gt;</code>: <code>plan</code> becomes the required check, and the <code>production</code> environment only accepts <code>v*</code> tags with a required reviewer (not self-review at Level 2). Cloud access is by OIDC with three identities: read-only for plans, one for non-production applies, one trusted only for production.</figcaption>
+    </figure>
+  </section>
+
+  <!-- WALKTHROUGH -->
+  <section aria-labelledby="walk-h">
+    <div class="section-head">
+      <p class="eyebrow">How it flows through</p>
+      <h2 id="walk-h">One project, start to steady state</h2>
+      <p class="lede">An illustrative example: an internal <b>refund portal</b> for a retailer's finance team, built from a statement of work, three meeting transcripts and an ERP export, running on a Linux host with Docker Compose and a managed Postgres database that a separate infra repo provisions with Terraform. Timings are typical, not rules. Rows marked <span class="pill p-inf">infra</span> happen in the infra repo.</p>
+    </div>
+    <div class="walk panel">
+      <table>
+        <thead><tr><th>When</th><th>What happens</th><th>Branch · skill · command</th><th>Mode after</th></tr></thead>
+        <tbody>
+          <tr><td class="when">Day 1</td><td>Scaffold the app repo; 16 skills and the SessionStart hook come with it. Create it on GitHub, write the intent, fill in the owners and the deployer (<code>user@host</code> of the deploy host).</td><td class="how"><span>new-project.sh ~/code/refunds "Refund Portal"</span><span>setup-repo.sh acme/refunds --dry-run, then for real</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr><td class="when">Week 1</td><td>Register 8 sources with their authority: the signed SoW, three transcripts, emails, the ERP export spec, and the client's hosting standard and security questionnaire. Extract each in its own session; 9 contradictions land in Open Questions.</td><td class="how"><span>develop (direct, Level 0)</span><span>ratchet-source-extract × 8</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr><td class="when">Week 1</td><td>Three SME sessions: a finance clerk, an approver and the IT ops lead. Role matrix: clerks request refunds, only approvers approve. Ops: Entra ID tenant, Tuesday change window, 35-day backups. ERP schema and a redacted sample arrive; the seeded generator is written and checked by the clerk.</td><td class="how"><span>ratchet-sme-interview (+ ops questions)</span><span>docs/data/README.md · generator</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr><td class="when">Week 2</td><td>Design grill with the owner, including the infrastructure branch: a Linux host with Docker Compose, managed Postgres, Terraform, OIDC from Actions, its own infra repo. Unknown: can the ERP API page past 10,000 rows? A half-day spike answers it (ADR-0005). STRIDE threat model. Contract drafted.</td><td class="how"><span>ratchet-design-grill · ratchet-spike</span><span>spike/erp-paging → archive/erp-paging</span><span>deploy/requirements.yml (draft)</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr><td class="when">Week 2</td><td><span class="pill p-inf">infra</span> Infra skeleton first: the <code>refunds-infra</code> repo, remote state and OIDC identities configured, the pipeline applies dev. The infra-plan check goes green.</td><td class="how"><span>new-project.sh --profile infra … "Refunds infrastructure"</span><span>setup-repo.sh acme/refunds-infra --profile infra --reviewer lead</span><span>tag v…-v0-skeleton</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr><td class="when">Week 2</td><td>App skeleton: stack, auth (Entra ID over OIDC) and conventions decided; linters, hooks, CI and scanners wired; it deploys to dev through the infra pipeline, so the whole path from commit to running environment works.</td><td class="how"><span>ratchet-conventions</span><span>chore/v0-skeleton → PR → develop</span><span>tag v…-v0-skeleton</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr><td class="when">Week 2</td><td>PRD with 14 stories (US-01…US-14), each citing its source; contract v1 (APP_ENV, DATABASE_URL, OIDC_CLIENT_SECRET). <span class="pill p-inf">infra</span> Staging and the secrets store come up.</td><td class="how"><span>docs/prd.md · deploy/requirements.yml v1</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr><td class="when">Week 3</td><td>Two swings from the distilled docs, one per model. Each gets a PR and a preview on the preview host; both SMEs try both.</td><td class="how"><span>swing/a · swing/b</span><span>ratchet-preview</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr class="milestone"><td class="when">Week 3</td><td>Joint v0 gate: swing/a covers 11 stories with deeper modules; the clerk preferred its approval screen (ADR-0009). Three small findings fixed on swing/a. Infra: contract met, plans clean, no drift. Merge, tag both repos, archive swing/b, tear down previews.</td><td class="how"><span>ratchet-v0-gate</span><span>tag v…-v0 (app and infra) · archive/swing-b</span></td><td class="mode"><span class="pill p1">P1 · L0</span></td></tr>
+          <tr><td class="when">Week 3</td><td>Status says "v0 tagged → Phase 2 recommended". The lead switches both repos; rules and the board follow. The PRD becomes 2 epics and 8 slices, most of them <code>hitl</code>.</td><td class="how"><span>ratchet-mode-switch → ratchet.yml PR</span><span>setup-repo.sh --level 1 --project</span><span>ratchet-slice-prd</span></td><td class="mode"><span class="pill p2">P2 · L1</span></td></tr>
+          <tr><td class="when">Week 4</td><td>The developer takes #12 "Record a refund reason", assigns it, branches, and works test-first. CI passes; self-merge with squash; the click is logged.</td><td class="how"><span>feature/12-refund-reason</span><span>ratchet-implement-slice · --whereami</span></td><td class="mode"><span class="pill p2">P2 · L1</span></td></tr>
+          <tr><td class="when">Week 5</td><td>A bug: approving a zero-value refund crashes. The first PR has no test and is <span class="refused">refused by the ratchet-status check</span>; a failing test is added, then the fix.</td><td class="how"><span>fix/31-zero-value-approve</span></td><td class="mode"><span class="pill p2">P2 · L1</span></td></tr>
+          <tr class="milestone"><td class="when">Week 6</td><td>A second developer joins and runs agents in parallel worktrees. Status: "3 writers → Level 2 recommended". The lead fills in CODEOWNERS and switches. PRs now need an independent approval; the deploy key may move <code>main</code> and nothing else.</td><td class="how"><span>ratchet-mode-switch</span><span>setup-repo.sh --level 2 --deploy-key-bypass</span></td><td class="mode"><span class="pill p2">P2 · L2</span></td></tr>
+          <tr><td class="when">Week 7</td><td><span class="pill p-inf">infra</span> Before the first release: production, backups and alerts as infra slices. Each PR shows its plan; a <code>v*</code> tag waits for the lead to read the production plan, then the pipeline applies exactly that.</td><td class="how"><span>ratchet-infra-plan</span><span>infra-plan → infra-apply (production)</span></td><td class="mode"><span class="pill p2">P2 · L2</span></td></tr>
+          <tr class="milestone"><td class="when">Week 8</td><td>First release. The release owner cuts a release branch; finance accepts it on a preview. The deployer's first run is <span class="refused">refused: OIDC_CLIENT_SECRET isn't provided on the live host</span>. Nothing merged; a <code>deploy-failure</code> issue records it. Infra provides the secret first, the deployer re-runs: verified, tagged, swapped; the back-merge arrives as a PR.</td><td class="how"><span>ratchet-release</span><span>ratcheted-deploy.sh … origin/release/2027.01.15</span><span>deploy-failure issue → infra PR → re-run</span></td><td class="mode"><span class="pill p2">P2 · L2</span></td></tr>
+          <tr class="milestone"><td class="when">Week 9</td><td>Finance uses it daily, and two developers have contributed for a month. Status: "2 regular contributors → Phase 3 recommended". The lead switches; the PRD is archived; AI review on every PR; lint and vulnerability baselines recorded. Then, and only then, triggers start AFK agents. (A solo developer would stay in Phase 2 here, with AI review on every PR.)</td><td class="how"><span>ratchet-mode-switch</span><span>production: true · ai_review: true</span><span>unattended_agents: true</span></td><td class="mode"><span class="pill p3">P3 · L2</span></td></tr>
+          <tr><td class="when">Week 10</td><td>The nightly scan flags a dependency CVE on CISA's known-exploited list. Hotfix from main with a regression test, deploy ratchet within the 48-hour deadline, back-merge PR. The retro turns both escapes so far (the missing secret, the CVE) into a release-checklist item and a Dependabot rule.</td><td class="how"><span>hotfix/bump-xml-parser</span><span>ratchet-release · ratchet-retro</span></td><td class="mode"><span class="pill p3">P3 · L2</span></td></tr>
+          <tr><td class="when">Week 11</td><td><span class="pill p-inf">infra</span> Nightly drift: someone opened a firewall port by hand in production. A drift issue opens; it's fixed forward with a PR (closed again in code), and the next night's plan closes the issue.</td><td class="how"><span>infra-drift → fix/44-close-port</span><span>ratchet-infra-plan</span></td><td class="mode"><span class="pill p3">P3 · L2</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>Companion sheets: <a href="https://claude.ai/artifact/Ew1iJkZnFyVNQpZ6dzh4UE">The Ratcheting Protocol</a> (the rules, mode, work types and tools), <a href="https://claude.ai/artifact/UwXkR2HUQXJhYBAKrytmag">The Real Engineering Loop</a> and <a href="https://claude.ai/artifact/28g7Xypb3mzBaJyUgMFXJF">The Software Factory</a>.</span>
+    <span>Source: the Ratcheting Protocol repository, v2026.12.01. The refund-portal project, its numbers and dates are illustrative.</span>
+  </footer>
+</div>

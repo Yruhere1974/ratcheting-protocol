@@ -1,0 +1,25 @@
+# Each line: path pattern, then owners (GitHub users or @org/team). Later lines win.
+# Replace the placeholders, then require Code Owner review in branch protection.
+
+# Default: the project lead
+*                               @LEAD
+
+# Protocol, CI and security configuration: lead + security owner
+/RATCHETING.md                  @LEAD
+/ratchet.yml                    @LEAD
+/.ratchet/                      @LEAD
+/.github/                       @LEAD @SECURITY_OWNER
+/SECURITY.md                    @SECURITY_OWNER
+/docs/threat-model.md           @SECURITY_OWNER
+/docs/security-exceptions.md    @SECURITY_OWNER
+/.trivyignore                   @SECURITY_OWNER
+
+# Architecture decisions and shared language: decision owner
+/docs/adr/                      @ARCHITECT
+/docs/glossary.md               @ARCHITECT
+
+# Domain separation (Infra / Logic / Content) — adjust paths to the repo's layout
+# /infra/                       @INFRA_OWNER
+# /src/                         @LOGIC_OWNER
+# /content/                     @CONTENT_OWNER
+# /src/auth/                    @SECURITY_OWNER

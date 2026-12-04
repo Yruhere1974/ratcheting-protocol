@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .ratchet/tools/ratchet-status.sh || true; echo; bash .ratchet/tools/ratchet-status.sh --whereami || true"
+          }
+        ]
+      }
+    ]
+  }
+}

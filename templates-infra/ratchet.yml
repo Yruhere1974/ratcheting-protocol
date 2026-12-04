@@ -1,0 +1,26 @@
+# ratchet.yml — this repo's current mode under the Ratcheting Protocol. INFRA PROFILE.
+# Single source of truth for the phase and check-in level. Agents read it at every session sync.
+# Changed only by the lead, through a PR that adds a history entry. Moving to a lower
+# phase or level needs an ADR referenced in that entry's "why" (rigor only ratchets up).
+# Run .ratchet/tools/ratchet-status.sh to see the signals for switching.
+
+protocol: v2026.12.01
+profile: infra          # plan in PRs, the pipeline applies, drift detection (see .ratchet/playbooks/infra.md)
+phase: 1              # 1 discovery & foundation | 2 slicing | 3 brownfield rigor
+checkin_level: 0      # 0 direct | 1 solo branches | 2 team flow   (see .ratchet/playbooks/checkin-levels.md)
+production: false     # true once real users depend on what this repo provisions
+unattended_agents: false  # true once agents work issues with nobody watching. Needs Phase 3 first.
+ai_review: false          # true once every PR gets the AI adversarial review (ratchet-review-pr).
+                          # Needed in Phase 3, and in Phase 2 once production is true.
+
+lead: "@LEAD"
+release_owner: "@LEAD"
+deployer: "none"      # infra is never deployed by a person or an agent: the pipeline applies (apply_identity)
+apply_identity: "github-actions OIDC — environments: staging, production (production needs a reviewer)"
+
+thresholds:
+  concurrent_writers: 2   # people or parallel agent sessions with open work at once → Level 2
+  afk_share: 0.5          # share of closed slices done AFK: unattended agents become an option (informational)
+
+history:
+  - { date: YYYY-MM-DD, phase: 1, level: 0, by: "@LEAD", why: "Project start" }

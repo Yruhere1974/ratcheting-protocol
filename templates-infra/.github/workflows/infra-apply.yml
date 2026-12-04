@@ -1,0 +1,96 @@
+name: infra-apply
+
+# The ONLY way changes reach real infrastructure. Agents and people never run apply.
+#   push to develop  → plan + apply dev and staging        (GitHub environment: staging)
+#   tag v*           → plan production, a reviewer approves, then apply EXACTLY that plan
+#                      (GitHub environment: production, with required reviewers — setup-repo.sh --profile infra)
+# After every apply, a second plan must show no changes; anything else is a partial apply or drift and fails.
+
+on:
+  push:
+    branches: [develop]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: infra-apply-${{ github.ref }}
+  cancel-in-progress: false   # never cancel an apply halfway
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
+      # --- Cloud login with the APPLY identity for non-production (OIDC). Uncomment one. ---
+      # - uses: azure/login@v2
+      #   with: { client-id: "${{ vars.AZURE_APPLY_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+      # - uses: aws-actions/configure-aws-credentials@v4
+      #   with: { role-to-assume: "${{ vars.AWS_APPLY_ROLE_ARN }}", aws-region: "${{ vars.AWS_REGION }}" }
+      - name: Apply dev, then staging
+        run: |
+          set -o pipefail
+          for env in dev staging; do
+            dir="infra/envs/$env"; [ -d "$dir" ] || continue
+            terraform -chdir="$dir" init -input=false -no-color
+            terraform -chdir="$dir" plan -input=false -no-color -out=tfplan
+            terraform -chdir="$dir" apply -input=false -no-color tfplan
+            # Verify: a fresh plan must be empty.
+            set +e; terraform -chdir="$dir" plan -input=false -no-color -detailed-exitcode > /dev/null; rc=$?; set -e
+            [ "$rc" -eq 0 ] || { echo "::error::$env still has changes after apply (exit $rc): partial apply or drift."; exit 1; }
+            echo "✔ $env applied and verified" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  plan-production:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
+      # Cloud login with the READ-ONLY plan identity for production (OIDC).
+      - name: Plan production
+        run: |
+          set -o pipefail
+          dir=infra/envs/production
+          terraform -chdir="$dir" init -input=false -no-color
+          terraform -chdir="$dir" plan -input=false -no-color -out=tfplan | tee plan.txt
+          { echo "## Production plan for ${GITHUB_REF_NAME}"; echo "The approver reviews this before the apply job runs."; echo '```';
+            grep -E '^\s*(#|[-+~]|Plan:|No changes)' plan.txt | head -n 400; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-tfplan
+          path: infra/envs/production/tfplan
+          retention-days: 1   # plans can hold sensitive values: keep them briefly
+
+  apply-production:
+    needs: plan-production
+    runs-on: ubuntu-latest
+    environment: production   # required reviewer approves here, after reading the plan above
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
+      # Cloud login with the production APPLY identity (OIDC, trusted only for the production environment).
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-tfplan
+          path: infra/envs/production
+      - name: Apply exactly the approved plan, then verify
+        run: |
+          dir=infra/envs/production
+          terraform -chdir="$dir" init -input=false -no-color
+          terraform -chdir="$dir" apply -input=false -no-color tfplan
+          set +e; terraform -chdir="$dir" plan -input=false -no-color -detailed-exitcode > /dev/null; rc=$?; set -e
+          [ "$rc" -eq 0 ] || { echo "::error::production still has changes after apply (exit $rc). Investigate before anything else."; exit 1; }
+          echo "✔ production applied and verified for ${GITHUB_REF_NAME}" >> "$GITHUB_STEP_SUMMARY"

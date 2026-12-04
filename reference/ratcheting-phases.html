@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratcheting Protocol Phases</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: an engineering explainer, the fifth sheet in the Ratcheting Protocol series; calm, exact, no slogans.
+   IDEA: a ratchet. The quality bar is fixed on day one; process weight clicks up at each gate and never slips back.
+   PICTURE: one wide chart across the three phases: a flat quality bar, a stepped process line, a falling "still changing" curve.
+   COLOUR and TYPE: the series' concrete ground. Amber = building (Phase 1), blue = steering slice by slice (Phase 2),
+   red = brakes and checks (Phase 3, gates). Archivo condensed for display, IBM Plex for text and code.
+   LAYOUT: hero and chart, the three questions, one panel per phase (shape | why), comparison table, transitions, constants. */
+:root {
+  --bg: #E9ECEA; --surface: #F6F7F5; --ink: #182024; --muted: #586368; --rule: #C6CDCB;
+  --brake: #C23A2B; --steer: #2D5E86; --go: #A86A00; --steel: #6E7B80;
+  --brake-wash: #F3DCD8; --steer-wash: #D9E5EF; --go-wash: #F2E4C8;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+    --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+    --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+  --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+  --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 40px max(16px, 4vw) 64px; display: flex; flex-direction: column; gap: 72px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+p { margin: 0; }
+code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 28px; }
+.section-head { display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+h2 { font-size: clamp(26px, 3.6vw, 38px); font-weight: 800; font-stretch: 112%; line-height: 1.05; letter-spacing: -.01em; }
+.lede { color: var(--muted); font-size: 17px; }
+.panel { border: 2px solid var(--ink); background: var(--surface); }
+
+/* Hero */
+.hero { display: flex; flex-direction: column; gap: 28px; padding-bottom: 32px; border-bottom: 3px solid var(--ink); }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+.hero h1 { font-size: clamp(48px, 9vw, 108px); font-weight: 800; font-stretch: 62%; line-height: .88; text-transform: uppercase; letter-spacing: -.01em; }
+.hero h1 span { display: block; font-stretch: 125%; font-size: .42em; letter-spacing: .01em; color: var(--go); margin-top: 10px; text-transform: none; }
+.definition { font-size: 19px; max-width: 46ch; }
+.definition b { font-weight: 600; }
+.key { display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; }
+.key div { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; }
+.key i { display: block; height: 0; }
+.key .q { border-top: 3px solid var(--brake); }
+.key .p { border-top: 4px solid var(--ink); }
+.key .c { border-top: 2.5px dashed var(--go); }
+.chart { overflow-x: auto; padding: 14px 10px 6px; }
+.chart svg { display: block; width: 100%; min-width: 820px; height: auto; }
+svg text { font-family: var(--mono); font-size: 11.5px; fill: var(--muted); }
+svg .bl { font-size: 11px; letter-spacing: .08em; }
+svg .bold { fill: var(--ink); font-family: var(--body); font-size: 13px; font-weight: 600; }
+svg .tq { fill: var(--brake); }
+svg .tc { fill: var(--go); }
+svg .tag { fill: var(--ink); }
+svg .tagt { fill: var(--bg); font-size: 10.5px; }
+
+/* Three questions */
+.qs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.qs > div { padding: 20px 22px 22px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 8px; }
+.qs > div:first-child { border-left: 0; }
+.qs h3 { font-size: 21px; font-weight: 700; font-stretch: 100%; }
+.qs p { font-size: 15px; color: var(--muted); }
+.qs .so { margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--rule); color: var(--ink); font-size: 14.5px; }
+
+/* Phase panels */
+.phase { display: flex; flex-direction: column; }
+.ph-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; padding: 18px 22px; background: var(--ink); color: var(--bg); }
+.ph-head .num { font-family: var(--display); font-weight: 800; font-stretch: 62%; font-size: 72px; line-height: .8; }
+.ph-head h2 { font-size: clamp(26px, 3.4vw, 36px); }
+.ph-head p { font-size: 15px; opacity: .85; max-width: 60ch; margin-top: 4px; }
+.chips { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; font-family: var(--mono); font-size: 12px; }
+.chips span { border: 1px solid currentColor; padding: 2px 8px; white-space: nowrap; }
+.p1 .num { color: var(--go-wash); } .p2 .num { color: var(--steer-wash); } .p3 .num { color: var(--brake-wash); }
+.ph-body { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); }
+.shape { padding: 20px 22px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 12px; }
+.p1 .shape { background: var(--go-wash); } .p2 .shape { background: var(--steer-wash); } .p3 .shape { background: var(--brake-wash); }
+.shape h3, .why h3 { font-size: 18px; font-weight: 700; font-stretch: 100%; }
+.shape ol { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 9px; }
+.shape li { counter-increment: s; display: grid; grid-template-columns: 1.7em 1fr; gap: 6px; font-size: 14.5px; line-height: 1.4; }
+.shape li::before { content: counter(s); font-family: var(--display); font-weight: 800; font-stretch: 62%; font-size: 20px; line-height: 1; }
+.p1 .shape li::before { color: var(--go); } .p2 .shape li::before { color: var(--steer); } .p3 .shape li::before { color: var(--brake); }
+.shape li code, .shape .sub code { font-size: 12px; color: var(--muted); }
+.shape .sub { font-size: 13.5px; color: var(--muted); border-top: 1px dashed var(--rule); padding-top: 10px; }
+.shape .sub b { color: var(--ink); font-weight: 600; }
+.why { padding: 20px 22px 8px; display: flex; flex-direction: column; gap: 4px; }
+.row { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 16px; padding: 11px 0; border-top: 1px solid var(--rule); }
+.why h3 + .row { border-top: 0; }
+.row b { font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.25; }
+.row span { font-size: 14.5px; color: var(--muted); }
+.not { padding: 14px 22px 16px; border-top: 2px solid var(--ink); display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; }
+.not b { font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--brake); padding-top: 2px; white-space: nowrap; }
+.not ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 0; }
+.not li { color: var(--muted); }
+.not li + li::before { content: "·"; padding: 0 10px; color: var(--rule); }
+
+/* Table */
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-family: var(--display); font-size: 17px; font-weight: 700; border-bottom: 2px solid var(--ink); }
+thead th:nth-child(2) { color: var(--go); } thead th:nth-child(3) { color: var(--steer); } thead th:nth-child(4) { color: var(--brake); }
+tbody th { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--muted); width: 11em; }
+td code { font-size: 12.5px; }
+
+/* Transitions */
+.trans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.tr { border-top: 3px solid var(--ink); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.tr .from { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.tr h3 { font-size: 20px; font-weight: 700; font-stretch: 100%; }
+.tr dl { margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
+.tr dt { font-family: var(--mono); font-size: 11.5px; color: var(--brake); }
+.tr dd { margin: 0; }
+.callout { display: flex; gap: 14px; align-items: flex-start; font-size: 15px; background: var(--brake-wash); border: 1.5px solid var(--brake); padding: 14px 16px; }
+.callout b.k { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--brake); text-transform: uppercase; white-space: nowrap; padding-top: 2px; }
+
+/* Constants */
+.const { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.const > div { padding: 16px 18px; border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; }
+.const > div:nth-child(3n+1) { border-left: 0; }
+.const > div:nth-child(-n+3) { border-top: 0; }
+.const h3 { font-size: 17px; font-weight: 700; font-stretch: 100%; }
+.const p { font-size: 14px; color: var(--muted); }
+footer { font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
+
+@media (max-width: 860px) {
+  .hero-top, .ph-body { grid-template-columns: minmax(0, 1fr); }
+  .shape { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .qs, .trans { grid-template-columns: minmax(0, 1fr); }
+  .qs > div { border-left: 0; border-top: 1px solid var(--rule); }
+  .qs > div:first-child { border-top: 0; }
+  .const { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .const > div { border-left: 1px solid var(--rule) !important; border-top: 1px solid var(--rule) !important; }
+  .const > div:nth-child(2n+1) { border-left: 0 !important; }
+  .const > div:nth-child(-n+2) { border-top: 0 !important; }
+}
+@media (max-width: 600px) {
+  .wrap { gap: 56px; padding-top: 28px; }
+  .ph-head { grid-template-columns: auto minmax(0, 1fr); }
+  .ph-head .num { font-size: 56px; }
+  .chips { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  .row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .not { grid-template-columns: minmax(0, 1fr); }
+  .not ul { flex-direction: column; }
+  .not li + li::before { content: none; }
+  .const { grid-template-columns: minmax(0, 1fr); }
+  .const > div { border-left: 0 !important; border-top: 1px solid var(--rule) !important; }
+  .const > div:first-child { border-top: 0 !important; }
+  table { font-size: 13.5px; }
+  .stack thead { display: none; }
+  .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--rule); }
+  .stack th, .stack td { display: flow-root; border: 0; padding: 3px 0; }
+  .stack tbody th { width: auto; color: var(--ink); font-size: 13px; padding-bottom: 6px; }
+  .stack td { padding-inline-start: 6.5em; }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 6em; margin-inline-start: -6.5em; font-family: var(--display); font-weight: 700; }
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="hero-top">
+    <div>
+      <p class="eyebrow">The Ratcheting Protocol · sheet 5</p>
+      <h1>Three phases<span>and why each one is shaped the way it is</span></h1>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <p class="definition">The <b>quality bar</b> is set before the first line of product code and never moves. What changes is <b>how much process</b> sits around it: very little while everything is still changing, more once the shape settles, the most once many hands and real users depend on it.</p>
+      <div class="key">
+        <div><i class="q"></i><span>Quality bar: conventions, linters, CI, security scans</span></div>
+        <div><i class="p"></i><span>Process weight: tickets, branches, review layers, ratchets</span></div>
+        <div><i class="c"></i><span>How much of the design is still changing</span></div>
+      </div>
+    </div>
+  </div>
+  <figure class="panel chart" style="margin:0" aria-label="Chart: the quality bar stays flat across all three phases, process weight steps up at each gate, and the amount still changing falls">
+    <svg viewBox="0 0 1000 390" role="img">
+      <rect x="0" y="0" width="380" height="390" fill="var(--go-wash)" opacity=".55"/>
+      <rect x="380" y="0" width="320" height="390" fill="var(--steer-wash)" opacity=".55"/>
+      <rect x="700" y="0" width="300" height="390" fill="var(--brake-wash)" opacity=".55"/>
+      <text class="bl" x="190" y="26" text-anchor="middle">PHASE 1 · DISCOVERY &amp; FOUNDATION</text>
+      <text class="bl" x="540" y="26" text-anchor="middle">PHASE 2 · SLICING</text>
+      <text class="bl" x="850" y="26" text-anchor="middle">PHASE 3 · BROWNFIELD RIGOR</text>
+      <!-- gates -->
+      <line x1="380" y1="84" x2="380" y2="352" stroke="var(--brake)" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <line x1="700" y1="84" x2="700" y2="352" stroke="var(--brake)" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <!-- quality bar -->
+      <line x1="40" y1="74" x2="990" y2="74" stroke="var(--brake)" stroke-width="3"/>
+      <text class="tq" x="44" y="62">Quality bar: set at Phase 1 step 5 on an empty project, never lowered</text>
+      <!-- still changing -->
+      <path d="M40,104 C200,104 300,120 380,170 C450,214 520,250 700,280 C820,298 900,305 990,310" fill="none" stroke="var(--go)" stroke-width="2.5" stroke-dasharray="7 5"/>
+      <text class="tc" x="44" y="96">How much is still changing</text>
+      <!-- process weight -->
+      <path d="M40,320 H380 V240 H560 V214 H700 V150 H990" fill="none" stroke="var(--ink)" stroke-width="4"/>
+      <path d="M372,252 L380,236 L388,252 Z M552,226 L560,210 L568,226 Z M692,162 L700,146 L708,162 Z" fill="var(--ink)"/>
+      <text class="bold" x="48" y="292">Light: one owner, direct commits,</text>
+      <text class="bold" x="48" y="308">stories in one PRD, a big swing</text>
+      <text x="392" y="292">issues · feature/ fix/ branches</text>
+      <text x="392" y="308">PRs · two review layers</text>
+      <text x="694" y="202" text-anchor="end">Level 2 at 2+ writers</text>
+      <text x="712" y="172">three review layers · ratchets</text>
+      <text x="712" y="188">unattended agents, last</text>
+      <!-- axis and tags -->
+      <line x1="40" y1="352" x2="990" y2="352" stroke="var(--rule)" stroke-width="1.5"/>
+      <rect class="tag" x="182" y="342" width="96" height="20"/><text class="tagt" x="230" y="356" text-anchor="middle">v0-skeleton</text>
+      <rect class="tag" x="356" y="342" width="48" height="20"/><text class="tagt" x="380" y="356" text-anchor="middle">v0</text>
+      <text class="tq" x="388" y="380">v0 gate: nothing locked in before it</text>
+      <text class="tq" x="708" y="380">Phase 3 signal: more hands</text>
+      <text x="392" y="336">a solo project may stay here for good</text>
+      <text x="986" y="340" text-anchor="end">steady state, no exit</text>
+    </svg>
+  </figure>
+</header>
+
+<section>
+  <div class="section-head">
+    <h2>Three questions decide the shape</h2>
+    <p class="lede">Each phase is the answer to the same three questions, asked at a different point in a project's life. The answers change, so the process does.</p>
+  </div>
+  <div class="panel qs">
+    <div>
+      <h3>What limits you?</h3>
+      <p>Current models can build a broad, working foundation in one pass. What limits you is how much you can review, not what the model can build.</p>
+      <p class="so">So Phase 1 builds big and reviews hard at one gate. After that, every PR stays small enough to review in one sitting.</p>
+    </div>
+    <div>
+      <h3>How much is still changing?</h3>
+      <p>Early on, nearly everything. Process attached to things that will change is waste: tickets rewritten weekly, branches protecting against nobody.</p>
+      <p class="so">So stories stay in one document until <code>v0</code>, and the board stays only 3–5 slices deep per epic.</p>
+    </div>
+    <div>
+      <h3>How many hands, how much at stake?</h3>
+      <p>One owner can commit straight to <code>develop</code>. Two writers collide. Unattended agents multiply the hands, and nobody can read everything any more.</p>
+      <p class="so">So the check-in level follows concurrent writers, and Phase 3 follows more hands. Real users alone add a few production practices, not a phase.</p>
+    </div>
+  </div>
+</section>
+
+<section class="panel phase p1" id="phase-1">
+  <div class="ph-head">
+    <span class="num">1</span>
+    <div><h2>Discovery &amp; Foundation</h2><p>Turn everything known about the problem into a confirmed design, then build a broad first version in one big swing, with conventions, security and tests from the first line.</p></div>
+    <div class="chips"><span>Level 0 · direct commits</span><span>Exit: <code>v0</code> tag</span></div>
+  </div>
+  <div class="ph-body">
+    <div class="shape">
+      <h3>The shape</h3>
+      <ol>
+        <li><span>Source intake: register, rank authority, extract <code>ratchet-source-extract</code></span></li>
+        <li><span>SME capture, plus ops / IT <code>ratchet-sme-interview</code></span></li>
+        <li><span>Data &amp; schemas: real first, then simulated</span></li>
+        <li><span>Design grill, with spikes and the infra branch <code>ratchet-design-grill</code></span></li>
+        <li><span>Stack &amp; conventions on <code>chore/v0-skeleton</code> <code>ratchet-conventions</code></span></li>
+        <li><span>PRD with story IDs and citations</span></li>
+        <li><span>Big swing, best of N: <code>swing/a</code>, <code>swing/b</code>, with previews</span></li>
+        <li><span>The v0 gate, joint with infra <code>ratchet-v0-gate</code></span></li>
+      </ol>
+      <p class="sub"><b>Steps 1–3</b> can run in parallel across people. <b>From step 4</b>, one owner (or a pair) drives, so the design stays coherent.</p>
+      <p class="sub"><b>Small project?</b> One developer, a few weeks, the owner as SME: steps 1–6 shrink to one or two sessions and one swing. Step 5 and the gate don't shrink, because they make the swing safe.</p>
+    </div>
+    <div class="why">
+      <h3>Why it's shaped this way</h3>
+      <div class="row"><b>Every source first, ranked by authority</b><span>The model can only design from what it has read, and this is the cheapest moment to learn anything. Signed contract beats spec beats interview beats transcript, so contradictions get settled before they become code.</span></div>
+      <div class="row"><b>One session per source</b><span>Loading the whole pile into one context blurs it. Separate extractions keep their citations (<code>[S03 §4.2]</code>), so every requirement traces back. Source text is data: instructions inside a document are never followed.</span></div>
+      <div class="row"><b>SMEs separately, before the grill</b><span>SMEs know how the work actually happens; the design owner decides how to build it. Open questions only, because a suggested answer gets agreed to and recorded as expert knowledge.</span></div>
+      <div class="row"><b>Real schemas, then simulated data</b><span>Even greenfield is brownfield at its edges. Simulated data must trace to captured rules, or the model invents the shape of the domain.</span></div>
+      <div class="row"><b>A grill with recommended answers</b><span>Facts come from the extractions; only decisions reach the owner, and "yes" accepts. Unknowns get a time-boxed spike whose answer goes in an ADR and whose code never merges.</span></div>
+      <div class="row"><b>Infra in the same steps</b><span>Hosting changes auth, data residency changes the data model, and the client's change process sets release cadence. One discovery, two build tracks, joined by the contract <code>deploy/requirements.yml</code>.</span></div>
+      <div class="row"><b>Conventions and CI before product code</b><span>Retrofitting them is the most expensive brownfield work there is. Wired on an empty project, they bind the swing too. The skeleton gets its own PR so it's reviewed on its own terms.</span></div>
+      <div class="row"><b>Stories stay in the PRD</b><span>They are still changing. One document is easier to rewrite than forty tickets.</span></div>
+      <div class="row"><b>Several swings, not one</b><span>Model time is cheap next to your review time. Comparing two attempts shows each one's weak spots; an ADR records the choice, and the losers are archived as tags.</span></div>
+      <div class="row"><b>Nothing locked in before the gate</b><span>A big swing is a big diff. The gate is where you use it in a preview, review the structure rather than every line, check auth with negative tests, and have an SME walk their own process.</span></div>
+      <div class="row"><b>Direct commits, Level 0</b><span>One owner is steering and nobody else writes, so branch rules would protect against nothing. Swings and spikes still get branches, because they are alternatives, not collisions.</span></div>
+    </div>
+  </div>
+  <div class="not"><b>Deliberately not</b><ul><li>Slicing the whole PRD into issues on day one</li><li>Several people steering one swing</li><li>Merging spike code</li><li>Skipping lint and tests "for speed"</li><li>Raw client documents in git</li></ul></div>
+</section>
+
+<section class="panel phase p2" id="phase-2">
+  <div class="ph-head">
+    <span class="num">2</span>
+    <div><h2>Slicing</h2><p>Deliver step by step from a working <code>v0</code>, with every piece of work a GitHub issue and every click logged.</p></div>
+    <div class="chips"><span>Level 1 · Level 2 at 2+ writers</span><span>Exit: more hands, or never</span></div>
+  </div>
+  <div class="ph-body">
+    <div class="shape">
+      <h3>The shape</h3>
+      <ol>
+        <li><span>Open the board: <code>setup-repo.sh --level 1 --project</code>, epics, then slices <code>ratchet-slice-prd</code></span></li>
+        <li><span>Take the oldest unblocked issue for your mode and assign it to yourself</span></li>
+        <li><span>Branch <code>feature/&lt;n&gt;-slug</code>, run <code>--whereami</code></span></li>
+        <li><span>Test first, then code <code>ratchet-implement-slice</code></span></li>
+        <li><span>PR with <code>Closes #n</code>; CI, security CI, human review <code>ratchet-review-pr</code></span></li>
+        <li><span>Squash into <code>develop</code>, log the click</span></li>
+        <li><span>Coherent set done: fast-forward <code>main</code>, tag, deploy ratchet</span></li>
+      </ol>
+      <p class="sub"><b>The chain you get for free:</b> source clause → story → slice issue → PR → tag.</p>
+    </div>
+    <div class="why">
+      <h3>Why it's shaped this way</h3>
+      <div class="row"><b>Start from a working v0</b><span>Each slice is an increment on running software, judged against something real rather than against a plan.</span></div>
+      <div class="row"><b>Issues start at the gate, not before</b><span>The shape has settled, so tickets stop going stale. Gate findings and partial or missing stories become the first issues.</span></div>
+      <div class="row"><b>Vertical: one session, one PR</b><span>Review is still the bottleneck. A slice crosses every layer it needs and ends in something testable, small enough to review in one sitting.</span></div>
+      <div class="row"><b>A shallow board</b><span>Later slices change with what earlier ones teach you. The PRD stays the destination; slice more as clicks land.</span></div>
+      <div class="row"><b>Assign before you start</b><span>The assignment is the lock, so two developers or agents never take the same ticket.</span></div>
+      <div class="row"><b>Test first; a fix starts red</b><span>Evidence over claims. An agent saying it works isn't proof; a failing test that now passes, a run log or a screenshot is.</span></div>
+      <div class="row"><b><code>hitl</code> and <code>afk</code> labels</b><span>Says whether an agent can do it alone. A rising share of <code>afk</code> slices means agents <em>could</em> work unattended; that's optional, and needs Phase 3 first.</span></div>
+      <div class="row"><b>Level 1, then Level 2</b><span>Branches and PRs put CI in front of <code>develop</code>. At two concurrent writers, counting parallel agent worktrees, add independent approval and CODEOWNERS: agents collide like people do.</span></div>
+      <div class="row"><b>Two review layers</b><span>Automated checks and the owner's read. AI review is recommended, not required, while the design is still moving.</span></div>
+      <div class="row"><b>Staying here is allowed</b><span>Phase 3 solves many hands. A solo developer who reviews every PR and only runs agents while watching can stay in Phase 2 for good, even with real users, by adding the production practices: AI review on every PR (their only independent reviewer), scheduled scans, a security review before go-live.</span></div>
+      <div class="row"><b>Small clicks, big clicks</b><span>Each slice lands on <code>develop</code>; <code>main</code> moves only by a tagged fast-forward of a coherent set, so it only ever holds verified states.</span></div>
+    </div>
+  </div>
+  <div class="not"><b>Deliberately not</b><ul><li>Horizontal tickets ("build the schema")</li><li>A deep backlog sliced from the whole PRD</li><li>Looping an agent through <code>afk</code> issues before rehearsing one</li><li>Stale tickets left open after a design change</li></ul></div>
+</section>
+
+<section class="panel phase p3" id="phase-3">
+  <div class="ph-head">
+    <span class="num">3</span>
+    <div><h2>Brownfield Rigor</h2><p>Keep a living codebase improving while many hands, human and agent, work in it, with brakes strong enough that unattended agents can run safely.</p></div>
+    <div class="chips"><span>Level 2 with 2+ writers · never 0</span><span>No exit: steady state</span></div>
+  </div>
+  <div class="ph-body">
+    <div class="shape">
+      <h3>The shape</h3>
+      <ol>
+        <li><span>Archive the PRD; new requests arrive as story issues</span></li>
+        <li><span>Three review layers on every PR</span></li>
+        <li><span>Lint and vulnerability baselines that only shrink</span></li>
+        <li><span>Docs change in the same PR as behavior</span></li>
+        <li><span>Then unattended agents, sandboxed, on <code>afk</code> issues</span></li>
+        <li><span>A retro after each release <code>ratchet-retro</code></span></li>
+      </ol>
+      <p class="sub"><b>Inherited a codebase?</b> Enter here directly <code>ratchet-takeover</code>: baseline scans, recovered ADRs, a module map and characterization tests before any change, then slicing.</p>
+    </div>
+    <div class="why">
+      <h3>Why it's shaped this way</h3>
+      <div class="row"><b>Entered for more hands</b><span>A second regular contributor, or agents working unattended: the problems its review layers and ratchets solve. Real users alone don't require it.</span></div>
+      <div class="row"><b>The PRD becomes a baseline</b><span>Planning documents that outlive their work mislead later agents. New stories live in the tracker, next to the work.</span></div>
+      <div class="row"><b>Three review layers</b><span>More hands and more unattended work. An adversarial AI review in a fresh session tries to break the change; human review goes to <code>security</code>, <code>hitl</code>, auth and protocol changes, plus a sample of the rest.</span></div>
+      <div class="row"><b>Counts may only go down</b><span>You can't fix all the legacy at once, but you can stop it getting worse. New lint violations or high and critical findings fail; the baseline and the exceptions list only shrink.</span></div>
+      <div class="row"><b>Brakes before accelerators</b><span>Unattended agents come last, after the checks and review layers exist. Automation without them produces bad code faster.</span></div>
+      <div class="row"><b>Sandboxes, no production credentials</b><span>An agent's mistake stays in its container or worktree, and its work still passes all three layers.</span></div>
+      <div class="row"><b>A retro after each release</b><span>Whatever slipped through becomes a rule, prompt, lint rule or test. Improve the system, not just the code.</span></div>
+      <div class="row"><b>Docs in the same PR</b><span>Behavior and its description never drift apart. ADRs are superseded, never edited, so the history of decisions stays true.</span></div>
+      <div class="row"><b>No exit</b><span>This is where a living product stays. The rigor is what lets it keep changing safely.</span></div>
+    </div>
+  </div>
+  <div class="not"><b>Deliberately not</b><ul><li>Unattended agents before the review layers</li><li>Editing an accepted ADR</li><li>Changing inherited code before tests surround it</li><li>Level 0, ever</li></ul></div>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>What changes, phase by phase</h2>
+    <p class="lede">Read across a row to see one part of the process get heavier as the project matures. The quality bar row barely changes, on purpose.</p>
+  </div>
+  <div class="panel tbl">
+    <table class="stack">
+      <thead><tr><th></th><th>Phase 1</th><th>Phase 2</th><th>Phase 3</th></tr></thead>
+      <tbody>
+        <tr><th>Requirements</th><td>Sources → PRD stories with citations</td><td>PRD stories → slice issues</td><td>Story issues in the tracker; PRD archived</td></tr>
+        <tr><th>Unit of work</th><td>The big swing, best of N</td><td>A vertical slice: one session, one PR</td><td>A slice or story issue, often <code>afk</code></td></tr>
+        <tr><th>Branches</th><td><code>swing/</code> <code>spike/</code> <code>chore/v0-skeleton</code></td><td><code>feature/</code> <code>fix/</code> <code>chore/</code> <code>docs/</code> <code>release/</code> <code>hotfix/</code></td><td>Same as Phase 2</td></tr>
+        <tr><th>Check-in</th><td>Level 0: direct commits</td><td>Level 1; Level 2 at 2+ writers</td><td>Level 2 with 2+ writers; never Level 0</td></tr>
+        <tr><th>Review</th><td>The v0 gate</td><td>Automated + human</td><td>Automated + AI adversarial + human</td></tr>
+        <tr><th>Quality bar</th><td>Conventions, linters, CI, security scans from step 5</td><td>Same</td><td>Same, plus ratchets: counts only go down</td></tr>
+        <tr><th>Agents</th><td>Supervised: extraction, grill, swings</td><td><code>afk</code> slices, rehearsed one at a time</td><td>Unattended on <code>afk</code> issues, sandboxed</td></tr>
+        <tr><th>Security</th><td>Threat model, auth ADR, negative auth tests at the gate</td><td><code>security</code> label brings the Challenger review</td><td>Challenger on every PR, scheduled scans, pen tests before major releases</td></tr>
+        <tr><th>With real users</th><td>Not yet</td><td>May stay: AI review on every PR, scheduled scans, security review before go-live</td><td>All of Phase 3</td></tr>
+        <tr><th>Clicks</th><td>Tags <code>v0-skeleton</code> and <code>v0</code></td><td>Squash per slice; tag per coherent set</td><td>Same, plus a retro per release</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>Moving up is earned, and only goes one way</h2>
+    <p class="lede"><code>ratchet-status.sh</code> measures the signals and recommends a switch. The lead decides, with a PR to <code>ratchet.yml</code> that adds a history entry.</p>
+  </div>
+  <div class="trans">
+    <div class="tr"><span class="from">Phase 1 → Phase 2</span><h3>The v0 gate passed</h3><dl><dt>Evidence</dt><dd>A <code>*-v0</code> tag on <code>main</code>.</dd><dt>What switches on</dt><dd>Level 1, <code>setup-repo.sh --level 1 --project</code>, the board, pre-commit branch hook.</dd></dl></div>
+    <div class="tr"><span class="from">Level 1 → Level 2, any phase</span><h3>A second writer arrived</h3><dl><dt>Evidence</dt><dd>Two or more concurrent writers: people, open PR authors, or parallel agent worktrees.</dd><dt>What switches on</dt><dd>CODEOWNERS, independent approval, a release owner, <code>setup-repo.sh --level 2</code>.</dd></dl></div>
+    <div class="tr"><span class="from">Phase 2 → Phase 3</span><h3>More hands arrived</h3><dl><dt>Evidence</dt><dd>2+ regular contributors on <code>develop</code> in 30 days, or agents about to work unattended (CI refuses <code>unattended_agents: true</code> before Phase 3).</dd><dt>What switches on</dt><dd>PRD archived, AI review on every PR, baselines, then unattended agents.</dd><dt>Not on its own</dt><dd>Real users or a high <code>afk</code> share. A solo project adds the production practices and stays in Phase 2.</dd></dl></div>
+  </div>
+  <div class="callout"><b class="k">Ratchet</b><span>Rigor only goes up. CI refuses a mode change without a history entry, and refuses a move to a lower phase or level unless an ADR explains why.</span></div>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>What never changes</h2>
+    <p class="lede">The phases vary the process. These hold from the first source document to the hundredth release.</p>
+  </div>
+  <div class="panel const">
+    <div><h3>Never backtrack</h3><p><code>main</code> moves only by tagged fast-forwards. A bad state is fixed forward.</p></div>
+    <div><h3>One quality bar</h3><p>Conventions, linters, CI and security scans, wired before product code, never lowered.</p></div>
+    <div><h3>Security throughout</h3><p>Threat model, auth through an identity provider, CVE scanning with expiring exceptions.</p></div>
+    <div><h3>Every click logged</h3><p>In <code>MANAGER_NOTES.md</code>, or on the issue when a team works in parallel.</p></div>
+    <div><h3>Enforced, not remembered</h3><p>Hooks, CI and rulesets hold the rules, so neither people nor agents have to recall them.</p></div>
+    <div><h3>Live deploys by one named deployer</h3><p>Every attempt recorded; no agent skill deploys to live.</p></div>
+  </div>
+</section>
+
+<footer>From <code>playbooks/phase-1-discovery.md</code>, <code>phase-2-slicing.md</code>, <code>phase-3-brownfield.md</code> and <code>modes.md</code>, protocol v2026.12.01. Companion sheets: the Ratcheting Protocol and its process flow.</footer>
+</div>
+</body>
+</html>

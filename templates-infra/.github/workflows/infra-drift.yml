@@ -1,0 +1,54 @@
+name: infra-drift
+
+# Nightly: plan every environment against what's really running. Any difference is drift — the live
+# system backtracking without a PR — and opens (or updates) one issue per environment.
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write
+
+env:
+  ENVIRONMENTS: "dev staging production"
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
+      # Cloud login with the READ-ONLY plan identity (OIDC). Uncomment one, as in infra-plan.yml.
+      - name: Plan against live, report drift
+        run: |
+          gh label create drift --color B60205 --description "Live infrastructure differs from code" --force >/dev/null
+          status=0
+          for env in $ENVIRONMENTS; do
+            dir="infra/envs/$env"; [ -d "$dir" ] || continue
+            terraform -chdir="$dir" init -input=false -no-color > /dev/null
+            set +e; terraform -chdir="$dir" plan -input=false -lock=false -no-color -detailed-exitcode > "drift-$env.txt" 2>&1; rc=$?; set -e
+            title="Drift: $env"
+            number="$(gh issue list --label drift --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')"
+            if [ "$rc" -eq 0 ]; then
+              echo "✔ $env: no drift" >> "$GITHUB_STEP_SUMMARY"
+              [ -n "$number" ] && gh issue close "$number" --comment "No drift on $(date -u +%F)."
+              continue
+            fi
+            status=1
+            { echo "Nightly plan for **$env** $( [ "$rc" -eq 2 ] && echo 'found changes: live differs from code.' || echo 'failed to run.')"
+              echo; echo "Fix forward with a PR (code ← live) or re-apply (live ← code); never edit live by hand to match."
+              echo; echo '```'; grep -E '^\s*(#|[-+~]|Plan:|Error)' "drift-$env.txt" | head -n 200; echo '```'; } > body.md
+            if [ -n "$number" ]; then gh issue edit "$number" --body-file body.md
+            else gh issue create --title "$title" --label drift --label bug --label domain:infra --body-file body.md \
+                   || gh issue create --title "$title" --label drift --body-file body.md; fi
+            echo "✖ $env: drift (exit $rc)" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit $status

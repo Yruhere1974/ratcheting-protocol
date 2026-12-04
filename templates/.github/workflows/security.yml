@@ -1,0 +1,84 @@
+name: security
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  schedule:
+    - cron: "17 3 * * *"   # nightly: new CVEs appear against code nobody touched
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 \
+            detect --source /repo --redact --verbose
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: OSV-Scanner (lockfiles, all ecosystems)
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/src" ghcr.io/google/osv-scanner:v1.9.1 --recursive /src
+          code=$?
+          # 128 = no lockfiles found yet (empty project). Anything else non-zero = findings or error.
+          if [ "$code" -eq 128 ]; then echo "No package manifests yet."; exit 0; fi
+          exit $code
+
+  filesystem-and-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy (vulnerabilities, misconfigurations, secrets)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: "1"
+
+  # Phase 1 step 5: enable static analysis for the chosen language(s).
+  # codeql:
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     contents: read
+  #     security-events: write
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: github/codeql-action/init@v3
+  #       with:
+  #         languages: csharp   # or python, javascript-typescript, go, java-kotlin
+  #     - uses: github/codeql-action/autobuild@v3
+  #     - uses: github/codeql-action/analyze@v3
+
+  # If the project builds a container image, scan the image too:
+  # image:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - run: docker build -t app:ci .
+  #     - uses: aquasecurity/trivy-action@0.28.0
+  #       with:
+  #         image-ref: app:ci
+  #         severity: CRITICAL,HIGH
+  #         ignore-unfixed: true
+  #         trivyignores: .trivyignore
+  #         exit-code: "1"
+
+  # Pin third-party actions to a full commit SHA once the project is live;
+  # Dependabot (github-actions ecosystem) keeps the pins updated.

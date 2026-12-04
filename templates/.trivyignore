@@ -1,0 +1,5 @@
+# Accepted vulnerability exceptions for Trivy.
+# Every line must reference an entry in docs/security-exceptions.md and carry an expiry, e.g.:
+#
+# EX-001: not reachable, see docs/security-exceptions.md
+# CVE-2024-00000 exp:2027-03-01

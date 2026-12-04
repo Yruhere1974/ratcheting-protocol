@@ -1,0 +1,505 @@
+<title>The Software Factory</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a factory-floor spec sheet. Concrete ground, one long single column of "stations", each colour-coded by vehicle control (brake / steer / go). */
+:root {
+  --bg: #E9ECEA;
+  --surface: #F6F7F5;
+  --ink: #182024;
+  --muted: #586368;
+  --rule: #C6CDCB;
+  --brake: #C23A2B;
+  --steer: #2D5E86;
+  --go: #A86A00;
+  --steel: #6E7B80;
+  --brake-wash: #F3DCD8;
+  --steer-wash: #D9E5EF;
+  --go-wash: #F2E4C8;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+    --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+    --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+  --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+  --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+  display: flex; flex-direction: column; gap: 72px;
+}
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.section-head { display: flex; flex-direction: column; gap: 8px; max-width: 68ch; }
+h2 { font-size: clamp(26px, 3.6vw, 38px); font-weight: 800; font-stretch: 112%; line-height: 1.05; letter-spacing: -.01em; }
+.lede { color: var(--muted); font-size: 17px; }
+section { display: flex; flex-direction: column; gap: 28px; }
+
+/* ---------- Hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-bottom: 32px; border-bottom: 3px solid var(--ink); }
+.hero h1 { font-size: clamp(48px, 9vw, 112px); font-weight: 800; font-stretch: 62%; line-height: .88; text-transform: uppercase; letter-spacing: -.01em; }
+.hero h1 span { display: block; font-stretch: 125%; font-size: .5em; letter-spacing: .02em; color: var(--brake); }
+.hero-left { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.definition { font-size: 19px; max-width: 40ch; }
+.definition b { font-weight: 600; }
+.plate { border: 2px solid var(--ink); background: var(--surface); font-family: var(--mono); font-size: 13px; min-width: 0; }
+.plate-row { display: grid; grid-template-columns: 9.5em 1fr; border-top: 1px solid var(--rule); }
+.plate-row:first-child { border-top: 0; }
+.plate-row > * { padding: 10px 14px; }
+.plate-row dt { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; border-right: 1px solid var(--rule); display: flex; align-items: center; }
+.plate-row dd { margin: 0; font-family: var(--body); font-size: 15px; }
+.plate-head { background: var(--ink); color: var(--bg); padding: 8px 14px; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; display: flex; justify-content: space-between; }
+.quote { font-family: var(--display); font-stretch: 100%; font-weight: 700; font-size: clamp(20px, 2.4vw, 26px); line-height: 1.2; border-left: 4px solid var(--brake); padding-left: 16px; }
+.quote cite { display: block; font-family: var(--mono); font-style: normal; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 8px; letter-spacing: .04em; }
+
+/* ---------- Controls ---------- */
+.track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 2px solid var(--ink); background: var(--surface); }
+.ctrl { padding: 20px 18px 22px; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid var(--rule); min-width: 0; }
+.ctrl:first-child { border-left: 0; }
+.ctrl .tag { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 8px; }
+.ctrl .tag i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; display: inline-block; }
+.ctrl h3 { font-size: 24px; font-weight: 800; font-stretch: 112%; }
+.ctrl p { font-size: 14.5px; color: var(--muted); }
+.ctrl ul { margin: 0; padding: 0; list-style: none; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.ctrl li::before { content: "— "; color: var(--steel); }
+.c-brake .tag { color: var(--brake); } .c-brake { background: linear-gradient(var(--brake-wash), var(--brake-wash)) top / 100% 6px no-repeat; }
+.c-steer .tag { color: var(--steer); } .c-steer { background: linear-gradient(var(--steer-wash), var(--steer-wash)) top / 100% 6px no-repeat; }
+.c-infra .tag { color: var(--steel); }
+.c-go .tag { color: var(--go); } .c-go { background: linear-gradient(var(--go-wash), var(--go-wash)) top / 100% 6px no-repeat; }
+.order { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.order .bar { flex: 1; height: 2px; background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 14px); position: relative; }
+.order .bar::after { content: ""; position: absolute; right: -2px; top: -5px; border-left: 10px solid var(--ink); border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.note { font-size: 14px; color: var(--muted); max-width: 72ch; }
+.note b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Diagram ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.diagram { overflow-x: auto; border: 2px solid var(--ink); background: var(--surface); padding: 12px; }
+.diagram svg { display: block; width: 100%; min-width: 880px; height: auto; color: var(--ink); }
+figcaption { font-size: 14px; color: var(--muted); max-width: 80ch; }
+svg text { font-family: var(--body); fill: var(--ink); }
+svg .lane { fill: var(--bg); stroke: none; }
+svg .lane-label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; fill: var(--muted); }
+svg .box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+svg .box-steer { fill: var(--steer-wash); stroke: var(--steer); stroke-width: 2; }
+svg .box-brake { fill: var(--brake-wash); stroke: var(--brake); stroke-width: 2; }
+svg .box-go { fill: var(--go-wash); stroke: var(--go); stroke-width: 2; }
+svg .box-band { fill: var(--steer-wash); stroke: var(--steer); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .t { font-family: var(--display); font-weight: 700; font-size: 15px; }
+svg .s { font-size: 11.5px; fill: var(--muted); }
+svg .lbl { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+svg .edge { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: var(--steel); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .edge-brake { fill: none; stroke: var(--brake); stroke-width: 1.5; }
+svg .head { fill: var(--ink); }
+svg .head-steel { fill: var(--steel); }
+svg .head-brake { fill: var(--brake); }
+
+/* ---------- Review funnel ---------- */
+.funnel { display: flex; flex-direction: column; gap: 10px; }
+.layer { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); align-items: stretch; }
+.layer .n { font-family: var(--display); font-weight: 800; font-size: 30px; font-stretch: 62%; color: var(--brake); display: flex; align-items: center; }
+.layer .bar { background: var(--surface); border: 1.5px solid var(--ink); border-left: 8px solid var(--brake); padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; justify-content: space-between; min-width: 0; }
+.layer:nth-child(1) .bar { width: 100%; }
+.layer:nth-child(2) .bar { width: 82%; }
+.layer:nth-child(3) .bar { width: 64%; }
+.layer h3 { font-size: 20px; font-weight: 700; font-stretch: 100%; }
+.layer p { font-size: 14px; color: var(--muted); }
+.layer .when { font-family: var(--mono); font-size: 12px; color: var(--ink); text-transform: uppercase; letter-spacing: .05em; }
+
+/* ---------- Roles ---------- */
+.roles { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.roleset { border: 2px solid var(--ink); background: var(--surface); display: flex; flex-direction: column; }
+.roleset header { padding: 10px 16px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid var(--rule); }
+.roleset.before header { color: var(--muted); }
+.roleset.after header { background: var(--ink); color: var(--bg); }
+.role { padding: 14px 16px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; }
+.role:first-of-type { border-top: 0; }
+.role b { font-family: var(--display); font-size: 21px; font-weight: 700; font-stretch: 100%; }
+.before .role b { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--brake); text-decoration-thickness: 2px; }
+.role span { font-size: 14px; color: var(--muted); }
+.roles .arrow { display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 40px; font-weight: 800; color: var(--brake); }
+
+/* ---------- Toolbox ---------- */
+.toolbox { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.tool { border-top: 3px solid var(--brake); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tool h3 { font-size: 20px; font-weight: 700; font-stretch: 100%; }
+.tool ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0; }
+.tool li { padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15px; display: flex; justify-content: space-between; gap: 12px; }
+.tool li small { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+
+/* ---------- Loop vs factory ---------- */
+.versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid var(--ink); background: var(--surface); }
+.vs { padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.vs + .vs { border-left: 2px solid var(--ink); }
+.vs h3 { font-size: 24px; font-weight: 800; font-stretch: 112%; }
+.vs .use { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.vs ul { margin: 0; padding-left: 18px; font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+.callout { display: flex; gap: 14px; align-items: flex-start; font-size: 15px; background: var(--brake-wash); border: 1.5px solid var(--brake); padding: 14px 16px; }
+.callout code { font-family: var(--mono); font-size: 14px; background: var(--surface); padding: 1px 5px; border: 1px solid var(--rule); }
+.callout b { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--brake); text-transform: uppercase; white-space: nowrap; padding-top: 2px; }
+
+/* ---------- Timeline ---------- */
+.timeline { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-top: 3px solid var(--ink); }
+.wk { padding: 16px 18px 4px 0; display: flex; flex-direction: column; gap: 10px; position: relative; min-width: 0; }
+.wk + .wk { padding-left: 18px; border-left: 1px solid var(--rule); }
+.wk .when { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.wk h3 { font-size: 20px; font-weight: 700; font-stretch: 100%; }
+.wk ul { margin: 0; padding-left: 18px; font-size: 14.5px; display: flex; flex-direction: column; gap: 5px; }
+.wk code { font-family: var(--mono); font-size: 13px; }
+
+/* ---------- Mapping to the Ratcheting Protocol ---------- */
+.map { display: flex; flex-direction: column; border: 2px solid var(--ink); background: var(--surface); }
+.map-row { display: grid; grid-template-columns: minmax(0, 1fr) 2em minmax(0, 1.5fr); gap: 0 12px; padding: 13px 18px; border-top: 1px solid var(--rule); align-items: baseline; }
+.map-row:first-child { border-top: 0; }
+.map-row.added { background: var(--go-wash); }
+.m-from b { font-family: var(--display); font-size: 17px; font-weight: 700; }
+.m-from span { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.m-arrow { color: var(--go); font-weight: 700; text-align: center; }
+.m-to { font-size: 14.5px; color: var(--muted); }
+.m-to code { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+.map-link { font-size: 15px; }
+.map-link a { color: var(--steer); font-weight: 600; }
+@media (max-width: 560px) { .map-row { grid-template-columns: 1fr; gap: 4px; } .m-arrow { display: none; } }
+
+footer { border-top: 1px solid var(--rule); padding-top: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; max-width: 90ch; }
+footer a { color: var(--steer); }
+a:focus-visible { outline: 2px solid var(--steer); outline-offset: 2px; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; }
+  .track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ctrl:nth-child(3) { border-left: 0; }
+  .ctrl:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .toolbox, .timeline { grid-template-columns: 1fr; }
+  .wk + .wk { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .roles { grid-template-columns: 1fr; }
+  .roles .arrow { transform: rotate(90deg); font-size: 32px; }
+}
+@media (max-width: 560px) {
+  .track, .versus { grid-template-columns: 1fr; }
+  .ctrl { border-left: 0 !important; }
+  .ctrl + .ctrl { border-top: 1px solid var(--rule); }
+  .vs + .vs { border-left: 0; border-top: 2px solid var(--ink); }
+  .layer .bar { width: 100% !important; }
+  .plate-row { grid-template-columns: 7.5em 1fr; }
+}
+</style>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-left">
+      <p class="eyebrow">Matt Pocock · AI Hero · infographic</p>
+      <h1>The Software<br>Factory<span>Speed, with brakes</span></h1>
+      <p class="definition">A way of working where <b>triggers, not people, start agent sessions</b>. You hand off well-specified tickets. The factory gives back clean code and PRs that are easy to review, and saves your attention for the work that needs it.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:24px;min-width:0">
+      <dl class="plate" style="margin:0">
+        <div class="plate-head"><span>Spec plate</span><span>SF-01</span></div>
+        <div class="plate-row"><dt>Goal</dt><dd>Speed</dd></div>
+        <div class="plate-row"><dt>Input</dt><dd>A stack of well-specified tickets</dd></div>
+        <div class="plate-row"><dt>Output</dt><dd>Clean code and readable PRs</dd></div>
+        <div class="plate-row"><dt>Worker</dt><dd>Coding agents in sandboxes, started by GitHub Actions</dd></div>
+        <div class="plate-row"><dt>Operator</dt><dd>You: strategy, design, review</dd></div>
+        <div class="plate-row"><dt>Built for</dt><dd>Teams, brownfield codebases, real budgets</dd></div>
+      </dl>
+      <blockquote class="quote" style="margin:0">“Coding agents are entropy-generating machines.”<cite>MATT POCOCK, SOFTWARE FACTORIES FOR REAL ENGINEERS</cite></blockquote>
+    </div>
+  </header>
+
+  <!-- CONTROLS -->
+  <section aria-labelledby="controls-h">
+    <div class="section-head">
+      <p class="eyebrow">The vehicle</p>
+      <h2 id="controls-h">Four parts, and you build the brakes first</h2>
+      <p class="lede">Agents have no judgment and only see the narrow window of their current task. If you add speed before control, you get piles of slop faster. Matt says starting with the accelerator is backwards.</p>
+    </div>
+    <div class="order" aria-hidden="true"><span>Build first</span><span class="bar"></span><span>Build last</span></div>
+    <div class="track">
+      <div class="ctrl c-brake">
+        <span class="tag"><i></i>Brakes</span>
+        <h3>Quality control</h3>
+        <p>Stops bad code before it lands.</p>
+        <ul><li>Codebase design</li><li>Tests and type checks</li><li>Guardrails and hooks</li></ul>
+      </div>
+      <div class="ctrl c-steer">
+        <span class="tag"><i></i>Steering</span>
+        <h3>Shared knowledge</h3>
+        <p>Gives agents the big picture they can't see on their own.</p>
+        <ul><li>Ubiquitous language</li><li>Project map and ADRs</li><li>Specs and tickets</li></ul>
+      </div>
+      <div class="ctrl c-infra">
+        <span class="tag"><i></i>Infrastructure</span>
+        <h3>The plant</h3>
+        <p>Where the agents run and what they can reach.</p>
+        <ul><li>Sandboxes</li><li>Connected data sources</li><li>GitHub Actions</li></ul>
+      </div>
+      <div class="ctrl c-go">
+        <span class="tag"><i></i>Accelerators</span>
+        <h3>Loop engineering</h3>
+        <p>Systems that start work without a human pressing go.</p>
+        <ul><li>Triage and assign</li><li>Delegate and track</li><li>Report back</li></ul>
+      </div>
+    </div>
+    <p class="note"><b>Source note:</b> "Brakes before accelerators" is Matt's point. The order of the middle two, and putting the knowledge layer under "steering", are this page's reading of the course outline.</p>
+  </section>
+
+  <!-- THE LINE -->
+  <section aria-labelledby="line-h">
+    <div class="section-head">
+      <p class="eyebrow">The production line</p>
+      <h2 id="line-h">How a ticket moves through the factory</h2>
+      <p class="lede">You only touch the top lane. The bottom lane runs on triggers, and three review gates stand between the agent and your main branch.</p>
+    </div>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 1160 400" role="img" aria-label="Swimlane diagram. You plan the work into tickets. A GitHub Actions trigger starts a sandboxed agent, which opens a PR. Automated checks send failures back to the agent. Passing work goes to adversarial AI review, then a readable PR reaches human review. After merge, a retro improves the knowledge layer that feeds context to the agent.">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+            <marker id="ah-steel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head-steel"/></marker>
+            <marker id="ah-brake" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head-brake"/></marker>
+          </defs>
+
+          <!-- lanes -->
+          <rect class="lane" x="100" y="30" width="1050" height="125"/>
+          <rect class="lane" x="100" y="185" width="1050" height="125"/>
+          <text class="lane-label" x="20" y="96">YOU</text>
+          <text class="lane-label" x="20" y="251">FACTORY</text>
+          <text class="lane-label" x="20" y="359">SYSTEM</text>
+
+          <!-- knowledge band -->
+          <rect class="box-band" x="110" y="330" width="1030" height="50"/>
+          <text class="t" x="128" y="360">Knowledge layer</text>
+          <text class="s" x="268" y="360">ubiquitous language · project map · ADRs · coding standards · specs</text>
+
+          <!-- human lane -->
+          <rect class="box-steer" x="110" y="65" width="180" height="60"/>
+          <text class="t" x="200" y="91" text-anchor="middle">Plan the work</text>
+          <text class="s" x="200" y="110" text-anchor="middle">map → specs → tickets</text>
+
+          <rect class="box-brake" x="860" y="65" width="130" height="60"/>
+          <text class="t" x="925" y="91" text-anchor="middle">Human review</text>
+          <text class="s" x="925" y="110" text-anchor="middle">when it matters</text>
+
+          <rect class="box-steer" x="1040" y="65" width="100" height="60"/>
+          <text class="t" x="1090" y="91" text-anchor="middle">Retro</text>
+          <text class="s" x="1090" y="110" text-anchor="middle">fix the system</text>
+
+          <!-- factory lane -->
+          <rect class="box-go" x="320" y="215" width="110" height="60"/>
+          <text class="t" x="375" y="241" text-anchor="middle">Trigger</text>
+          <text class="s" x="375" y="260" text-anchor="middle">GitHub Actions</text>
+
+          <rect class="box" x="490" y="215" width="120" height="60"/>
+          <text class="t" x="550" y="241" text-anchor="middle">Agent</text>
+          <text class="s" x="550" y="260" text-anchor="middle">in a sandbox</text>
+
+          <rect class="box-brake" x="670" y="215" width="130" height="60"/>
+          <text class="t" x="735" y="241" text-anchor="middle">Auto checks</text>
+          <text class="s" x="735" y="260" text-anchor="middle">tests · lint · types</text>
+
+          <rect class="box-brake" x="860" y="215" width="130" height="60"/>
+          <text class="t" x="925" y="241" text-anchor="middle">AI review</text>
+          <text class="s" x="925" y="260" text-anchor="middle">adversarial</text>
+
+          <!-- edges -->
+          <path class="edge" d="M250,125 V245 H316" marker-end="url(#ah)"/>
+          <text class="lbl" x="258" y="175">tickets</text>
+
+          <line class="edge" x1="430" y1="245" x2="486" y2="245" marker-end="url(#ah)"/>
+          <text class="lbl" x="460" y="236" text-anchor="middle">starts</text>
+
+          <line class="edge" x1="610" y1="245" x2="666" y2="245" marker-end="url(#ah)"/>
+          <text class="lbl" x="640" y="236" text-anchor="middle">PR</text>
+
+          <line class="edge" x1="800" y1="245" x2="856" y2="245" marker-end="url(#ah)"/>
+          <text class="lbl" x="830" y="236" text-anchor="middle">pass</text>
+
+          <path class="edge-brake" d="M735,275 V296 H580 V279" marker-end="url(#ah-brake)"/>
+          <text class="lbl" x="657" y="291" text-anchor="middle" style="fill:var(--brake)">fail → fix</text>
+
+          <path class="edge-dash" d="M550,215 V95 H294" marker-end="url(#ah-steel)"/>
+          <text class="lbl" x="420" y="86" text-anchor="middle">reports back / asks for input</text>
+
+          <line class="edge" x1="925" y1="215" x2="925" y2="129" marker-end="url(#ah)"/>
+          <text class="lbl" x="933" y="174">readable PR</text>
+
+          <line class="edge" x1="990" y1="95" x2="1036" y2="95" marker-end="url(#ah)"/>
+          <text class="lbl" x="1013" y="86" text-anchor="middle">merge</text>
+
+          <line class="edge" x1="1090" y1="125" x2="1090" y2="326" marker-end="url(#ah)"/>
+          <text class="lbl" x="1082" y="305" text-anchor="end">improves docs, rules, checks</text>
+
+          <line class="edge" x1="520" y1="330" x2="520" y2="279" marker-end="url(#ah)"/>
+          <text class="lbl" x="512" y="315" text-anchor="end">context</text>
+        </svg>
+      </div>
+      <figcaption>Red boxes are the brakes: three review layers, each stricter about what gets through. The retro feeds lessons back into the knowledge layer, so the next ticket starts from a better system. This flow is assembled from the course outline; Matt doesn't publish it as a single diagram.</figcaption>
+    </figure>
+  </section>
+
+  <!-- REVIEW LAYERS -->
+  <section aria-labelledby="review-h">
+    <div class="section-head">
+      <p class="eyebrow">Safety and sanity checks</p>
+      <h2 id="review-h">Three layers of review</h2>
+      <p class="lede">Each layer catches what the one before missed. By the time work reaches a person, it should be small, clean and quick to read.</p>
+    </div>
+    <div class="funnel">
+      <div class="layer"><span class="n">01</span><div class="bar"><div><h3>Automated checks</h3><p>Tests, type checks, linters and custom lint rules, enforced through hooks.</p></div><span class="when">Every change</span></div></div>
+      <div class="layer"><span class="n">02</span><div class="bar"><div><h3>Automated review</h3><p>A second agent reviews the work adversarially, trying to break it.</p></div><span class="when">Every PR</span></div></div>
+      <div class="layer"><span class="n">03</span><div class="bar"><div><h3>Human review</h3><p>You read PRs that were written to be readable.</p></div><span class="when">When priorities call for it</span></div></div>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section aria-labelledby="roles-h">
+    <div class="section-head">
+      <p class="eyebrow">Your job changes</p>
+      <h2 id="roles-h">From cleaning up after agents to directing them</h2>
+    </div>
+    <div class="roles">
+      <div class="roleset before">
+        <header>Without a factory</header>
+        <div class="role"><b>Bug Catcher</b><span>Finding the agent's mistakes after the fact</span></div>
+        <div class="role"><b>Babysitter</b><span>Watching every session so it doesn't drift</span></div>
+        <div class="role"><b>Brain Fry</b><span>Worn out by constant context-switching</span></div>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="roleset after">
+        <header>With a factory</header>
+        <div class="role"><b>Strategic Thinker</b><span>Deciding what to build and how it fits together</span></div>
+        <div class="role"><b>Skillful Delegator</b><span>Turning work into specs an agent can finish</span></div>
+        <div class="role"><b>Real Engineer</b><span>Designing the codebase and the system around it</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOOLBOX -->
+  <section aria-labelledby="tools-h">
+    <div class="section-head">
+      <p class="eyebrow">What the brakes are made of</p>
+      <h2 id="tools-h">Classic engineering, applied to agents</h2>
+      <p class="lede">Quality and waste are engineering problems. The course leans on The Pragmatic Programmer, Working Effectively with Legacy Code and A Philosophy of Software Design.</p>
+    </div>
+    <div class="toolbox">
+      <div class="tool">
+        <h3>Codebase design</h3>
+        <ul>
+          <li>Deep modules <small>design</small></li>
+          <li>Enforced boundaries <small>design</small></li>
+          <li>Rescue legacy code <small>brownfield</small></li>
+          <li>Make it testable <small>brownfield</small></li>
+        </ul>
+      </div>
+      <div class="tool">
+        <h3>Feedback loops</h3>
+        <ul>
+          <li>Automated checks <small>CI</small></li>
+          <li>Custom lint rules <small>static</small></li>
+          <li>Mutation testing <small>tests</small></li>
+          <li>Frontend verification <small>UI</small></li>
+        </ul>
+      </div>
+      <div class="tool">
+        <h3>Planning tools</h3>
+        <ul>
+          <li>Glossary and ADRs <small>/grill-with-docs</small></li>
+          <li>Map the work <small>Wayfinder</small></li>
+          <li>Prototype risky parts <small>Wayfinder</small></li>
+          <li>Tracer bullets <small>delivery</small></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOOP VS FACTORY -->
+  <section aria-labelledby="vs-h">
+    <div class="section-head">
+      <p class="eyebrow">Pick the right mode</p>
+      <h2 id="vs-h">Factory or Real Engineering Loop?</h2>
+    </div>
+    <div class="versus">
+      <div class="vs">
+        <span class="use">Work alongside the agent</span>
+        <h3>Real Engineering Loop</h3>
+        <ul><li>New projects</li><li>Exploratory work</li><li>Complex parts with lots of moving pieces</li></ul>
+      </div>
+      <div class="vs">
+        <span class="use">Delegate to the factory</span>
+        <h3>Software Factory</h3>
+        <ul><li>Stacks of well-specified tickets</li><li>Teams sharing one codebase</li><li>Work you want done while you're elsewhere</li></ul>
+      </div>
+    </div>
+    <div class="callout"><b>Note</b><span>A factory isn't a harness feature. A single <code>/goal</code> command in your coding agent won't give you one. You build it around your codebase and your team.</span></div>
+  </section>
+
+  <!-- COURSE -->
+  <section aria-labelledby="course-h">
+    <div class="section-head">
+      <p class="eyebrow">The cohort · Nov 9 – 20, 2026 · async, taught with Claude Code</p>
+      <h2 id="course-h">Software Factories for Real Engineers</h2>
+    </div>
+    <div class="timeline">
+      <div class="wk">
+        <span class="when">Before you start</span>
+        <h3>AI Coding Crash Course</h3>
+        <ul><li>How models work</li><li>How harnesses work</li><li>The agent's environment</li></ul>
+      </div>
+      <div class="wk">
+        <span class="when">Week 1</span>
+        <h3>From domain language to codebase design</h3>
+        <ul><li>Shared glossary and ADRs with <code>/grill-with-docs</code></li><li>Planning large work with Wayfinder</li><li>The three kinds of review, and running retros</li><li>Deep modules, boundaries, testable legacy code</li></ul>
+      </div>
+      <div class="wk">
+        <span class="when">Week 2</span>
+        <h3>Feedback loops and building your factory</h3>
+        <ul><li>Making bad code nearly impossible</li><li>Lint rules, mutation testing, frontend checks</li><li>Building a factory with GitHub Actions</li><li>Designing one for your own team</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- IN THE RATCHETING PROTOCOL -->
+  <section aria-labelledby="rp-h">
+    <div class="section-head">
+      <p class="eyebrow">Applied</p>
+      <h2 id="rp-h">How the Ratcheting Protocol uses this</h2>
+      <p class="lede">The factory is the protocol's Phase 3. These are the ideas it takes from Matt, and where each one shows up.</p>
+    </div>
+    <div class="map">
+      <div class="map-row"><div class="m-from"><span>Factory idea</span><b>Brakes before accelerators</b></div><div class="m-arrow">→</div><div class="m-to">Linters, hooks and scanners are wired into the empty <code>v0-skeleton</code> in Phase 1. Unattended agents come last, in Phase 3, only once the review layers and ratchets exist.</div></div>
+      <div class="map-row"><div class="m-from"><span>Factory idea</span><b>Three layers of review</b></div><div class="m-arrow">→</div><div class="m-to">Phase 3 on every PR: automated checks, an adversarial AI review in a fresh session (<code>review-pr</code> prompt), then human review for <code>security</code> and <code>hitl</code> work and a sample of the rest.</div></div>
+      <div class="map-row"><div class="m-from"><span>Factory idea</span><b>The knowledge layer</b></div><div class="m-arrow">→</div><div class="m-to">Built from evidence in Phase 1: a source register, one extraction per source with citations, SME capture, glossary, ADRs, data dictionary.</div></div>
+      <div class="map-row"><div class="m-from"><span>Factory idea</span><b>Triggers start the work</b></div><div class="m-arrow">→</div><div class="m-to">Phase 3 agents pick up <code>afk</code> issues from GitHub Actions triggers, in sandboxes with no production credentials, and report back on the issue.</div></div>
+      <div class="map-row"><div class="m-from"><span>Factory idea</span><b>A retro that fixes the system</b></div><div class="m-arrow">→</div><div class="m-to">After each release: which rule, prompt, lint rule or test would have caught what slipped through? The vulnerability and lint ratchets only ever tighten.</div></div>
+      <div class="map-row"><div class="m-from"><span>Factory idea</span><b>Loop or Factory?</b></div><div class="m-arrow">→</div><div class="m-to">Phases 1–2 work like the Loop; Phase 3 is the factory. <code>ratchet-status.sh</code> measures the signals (AFK share, production use, contributors) and recommends when to switch.</div></div>
+      <div class="map-row added"><div class="m-from"><span>Added by the protocol</span><b>Check-in levels and typed branches</b></div><div class="m-arrow">+</div><div class="m-to">Team procedure is triggered by concurrent writers, people or agents. The branch prefix picks the process, and <code>main</code> only moves through the deploy ratchet.</div></div>
+    </div>
+    <p class="map-link">See the whole protocol: <a href="https://claude.ai/artifact/Ew1iJkZnFyVNQpZ6dzh4UE">The Ratcheting Protocol</a></p>
+  </section>
+
+  <footer>
+    <span>Sources: Matt Pocock, <a href="https://www.aihero.dev/cohorts/software-factories-for-real-engineers-xdy1m">Software Factories for Real Engineers</a> (cohort page, updated Nov 2026) and the AI Hero <a href="https://www.aihero.dev/ai-coding-dictionary/software-factory">AI Coding Dictionary entry</a>.</span>
+    <span>This is an unofficial summary. Wording is paraphrased except for the one marked quote. The production-line diagram and the order of the middle two vehicle parts are this page's interpretation.</span>
+  </footer>
+</div>

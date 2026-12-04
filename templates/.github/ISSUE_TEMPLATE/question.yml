@@ -1,0 +1,35 @@
+name: Open question
+description: A decision or fact someone must supply before work can proceed.
+title: "Q: <question>"
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: Phrase it neutrally — no suggested answer when it's going to an SME.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: What is blocked, or what goes wrong if we guess.
+    validations:
+      required: true
+  - type: input
+    id: sources
+    attributes:
+      label: Sources in conflict
+      placeholder: "S01 §4.2 vs interview 2026-11-12 @14:30"
+  - type: input
+    id: owner
+    attributes:
+      label: Who can answer
+      description: Assign the issue to them too.
+    validations:
+      required: true
+  - type: input
+    id: needed-by
+    attributes:
+      label: Needed by

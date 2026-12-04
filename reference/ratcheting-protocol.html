@@ -1,0 +1,666 @@
+<title>The Ratcheting Protocol</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: third sheet in the series (Software Factory, Real Engineering Loop). Same concrete ground and type.
+   Colour = role: blue = you / human decisions, amber = work branches and agents, red = checks and gates, ink = main. */
+:root {
+  --bg: #E9ECEA;
+  --surface: #F6F7F5;
+  --ink: #182024;
+  --muted: #586368;
+  --rule: #C6CDCB;
+  --brake: #C23A2B;
+  --steer: #2D5E86;
+  --go: #A86A00;
+  --steel: #6E7B80;
+  --brake-wash: #F3DCD8;
+  --steer-wash: #D9E5EF;
+  --go-wash: #F2E4C8;
+  --term-bg: #182024;
+  --term-fg: #DDE5E3;
+  --term-dim: #8FA0A5;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+    --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+    --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+    --term-bg: #0B0F10; --term-fg: #DDE5E3; --term-dim: #7E8E93;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+  --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+  --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+  --term-bg: #0B0F10; --term-fg: #DDE5E3; --term-dim: #7E8E93;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+  display: flex; flex-direction: column; gap: 72px;
+}
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+p { margin: 0; }
+code { font-family: var(--mono); font-size: .88em; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.section-head { display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
+h2 { font-size: clamp(26px, 3.6vw, 38px); font-weight: 800; font-stretch: 112%; line-height: 1.05; letter-spacing: -.01em; }
+.lede { color: var(--muted); font-size: 17px; }
+section { display: flex; flex-direction: column; gap: 28px; }
+.panel { border: 2px solid var(--ink); background: var(--surface); }
+.note { font-size: 14px; color: var(--muted); max-width: 80ch; }
+.note b { color: var(--ink); font-weight: 600; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-bottom: 32px; border-bottom: 3px solid var(--ink); }
+.hero-left { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.hero h1 { font-size: clamp(48px, 9vw, 112px); font-weight: 800; font-stretch: 62%; line-height: .88; text-transform: uppercase; letter-spacing: -.01em; }
+.hero h1 span { display: block; font-stretch: 125%; font-size: .5em; letter-spacing: .02em; color: var(--go); }
+.definition { font-size: 19px; max-width: 44ch; }
+.definition b { font-weight: 600; }
+.plate { margin: 0; font-family: var(--mono); font-size: 13px; min-width: 0; }
+.plate-head { background: var(--ink); color: var(--bg); padding: 8px 14px; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; display: flex; justify-content: space-between; }
+.plate-row { display: grid; grid-template-columns: 9.5em 1fr; border-top: 1px solid var(--rule); }
+.plate-head + .plate-row { border-top: 0; }
+.plate-row > * { padding: 10px 14px; }
+.plate-row dt { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; border-right: 1px solid var(--rule); display: flex; align-items: center; }
+.plate-row dd { margin: 0; font-family: var(--body); font-size: 15px; }
+
+/* Rules */
+.rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rule { padding: 18px 20px 20px; border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rule:nth-child(3n+1) { border-left: 0; }
+.rule:nth-child(-n+3) { border-top: 0; }
+.rule .n { font-family: var(--display); font-weight: 800; font-stretch: 62%; font-size: 30px; line-height: 1; color: var(--go); }
+.rule h3 { font-size: 19px; font-weight: 700; font-stretch: 100%; }
+.rule p { font-size: 14.5px; color: var(--muted); }
+
+/* Mode matrix */
+.mode-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.matrix-wrap { overflow-x: auto; }
+.matrix { display: grid; grid-template-columns: 11em repeat(3, minmax(9em, 1fr)); min-width: 560px; }
+.matrix > div { padding: 12px 14px; border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.matrix .hd { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-top: 0; }
+.matrix .hd b { font-family: var(--display); font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 700; }
+.matrix .rowhd { border-left: 0; }
+.matrix .rowhd b { font-family: var(--display); font-size: 17px; font-weight: 700; }
+.matrix .rowhd span { font-size: 12.5px; color: var(--muted); }
+.cell b { font-weight: 600; }
+.cell span { font-size: 12.5px; color: var(--muted); }
+.cell.ok { background: var(--steer-wash); }
+.cell.ok b { color: var(--steer); }
+.cell.start { background: var(--go-wash); }
+.cell.start b { color: var(--go); }
+.cell.no { background: repeating-linear-gradient(135deg, var(--brake-wash) 0 8px, var(--surface) 8px 16px); }
+.cell.no b { color: var(--brake); }
+.signals { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.signals h3 { font-size: 18px; font-weight: 700; font-stretch: 100%; }
+.sig { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 14px; padding-top: 10px; border-top: 1px dashed var(--rule); }
+.sig .to { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--go); white-space: nowrap; padding-top: 2px; }
+.sig .why { color: var(--ink); }
+.callout { display: flex; gap: 14px; align-items: flex-start; font-size: 15px; background: var(--brake-wash); border: 1.5px solid var(--brake); padding: 14px 16px; }
+.callout b.k { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--brake); text-transform: uppercase; white-space: nowrap; padding-top: 2px; }
+
+/* Phase 1 steps */
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.step { padding: 16px 18px 18px; border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.step:nth-child(4n+1) { border-left: 0; }
+.step:nth-child(-n+4) { border-top: 0; }
+.step .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.step .n { font-family: var(--display); font-weight: 800; font-stretch: 62%; font-size: 28px; line-height: 1; }
+.step .who { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.step h3 { font-size: 18px; font-weight: 700; font-stretch: 100%; }
+.step p { font-size: 13.5px; color: var(--muted); }
+.step .out { margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--rule); font-size: 12.5px; font-family: var(--mono); color: var(--ink); }
+.step.gate { background: var(--brake-wash); }
+.step.gate .n { color: var(--brake); }
+.step.swing { background: var(--go-wash); }
+.step.swing .n { color: var(--go); }
+
+/* Diagram */
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.diagram { overflow-x: auto; padding: 12px; }
+.diagram svg { display: block; width: 100%; min-width: 900px; height: auto; color: var(--ink); }
+figcaption { font-size: 14px; color: var(--muted); max-width: 84ch; }
+svg text { font-family: var(--body); fill: var(--ink); }
+svg .lane-label { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+svg .band { fill: var(--bg); }
+svg .band-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; fill: var(--muted); }
+svg .l-main { stroke: var(--ink); stroke-width: 3; fill: none; }
+svg .l-dev { stroke: var(--steer); stroke-width: 3; fill: none; }
+svg .l-work { stroke: var(--go); stroke-width: 2; fill: none; }
+svg .l-rel { stroke: var(--brake); stroke-width: 2; fill: none; }
+svg .l-spike { stroke: var(--steel); stroke-width: 2; fill: none; stroke-dasharray: 5 4; }
+svg .l-ff { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-dasharray: 3 3; }
+svg .l-back { stroke: var(--steer); stroke-width: 1.5; fill: none; }
+svg .c-work { fill: var(--go); }
+svg .c-rel { fill: var(--brake); }
+svg .c-spike { fill: var(--steel); }
+svg .c-squash { fill: var(--steer); }
+svg .c-merge { fill: var(--surface); stroke: var(--steer); stroke-width: 2.5; }
+svg .tag-box { fill: var(--ink); }
+svg .tag-text { font-family: var(--mono); font-size: 10.5px; fill: var(--bg); }
+svg .arch-box { fill: var(--surface); stroke: var(--steel); stroke-width: 1.2; stroke-dasharray: 3 2; }
+svg .arch-text { font-family: var(--mono); font-size: 10px; fill: var(--muted); }
+svg .lbl { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.dot.sq { background: var(--steer); }
+.dot.mc { background: var(--surface); border: 2.5px solid var(--steer); }
+.dot.wk { background: var(--go); }
+.tagchip { background: var(--ink); color: var(--bg); padding: 0 6px; font-size: 11px; }
+.ffline { width: 22px; border-top: 2px dashed var(--ink); display: inline-block; }
+
+/* Work types table */
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 400; border-bottom: 2px solid var(--ink); }
+td:first-child { font-family: var(--mono); font-size: 13.5px; white-space: nowrap; font-weight: 500; }
+td.enf { color: var(--brake); }
+tr.never td:first-child { color: var(--steel); }
+
+/* Terminal */
+.term { background: var(--term-bg); color: var(--term-fg); font-family: var(--mono); font-size: 13px; line-height: 1.6; padding: 18px 20px; overflow-x: auto; border: 2px solid var(--ink); }
+.term pre { margin: 0; white-space: pre; }
+.term .d { color: var(--term-dim); }
+.term .k { color: #E3A63A; }
+.term .r { color: #EF8A7C; }
+.twoup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.twoup > * { min-width: 0; }
+.sync { display: flex; flex-direction: column; gap: 0; }
+.sync li { list-style: none; display: grid; grid-template-columns: 2.2em 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+.sync li span { font-family: var(--display); font-weight: 800; font-stretch: 62%; font-size: 22px; color: var(--steer); line-height: 1.1; }
+.sync ol { margin: 0; padding: 0; }
+
+/* Deploy strip */
+.strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.st { padding: 16px 16px 18px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.st:first-child { border-left: 0; }
+.st .n { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+.st h3 { font-size: 17px; font-weight: 700; font-stretch: 100%; }
+.st p { font-size: 13.5px; color: var(--muted); }
+.st.fail { background: var(--brake-wash); }
+
+/* Security */
+.sec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.sec > div { border-top: 3px solid var(--brake); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sec h3 { font-size: 18px; font-weight: 700; font-stretch: 100%; }
+.sec ul { margin: 0; padding-left: 18px; font-size: 14.5px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Files */
+.files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.file { padding: 16px 18px; border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.file:nth-child(3n+1) { border-left: 0; }
+.file:nth-child(-n+3) { border-top: 0; }
+.file code { font-size: 14px; font-weight: 500; color: var(--ink); }
+.file p { font-size: 13.5px; color: var(--muted); }
+.file .when { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--go); }
+
+/* Step skills */
+.step .skl { font-family: var(--mono); font-size: 11.5px; color: var(--go); }
+
+/* Infra */
+.track-tbl td:first-child { white-space: nowrap; }
+table.mini { min-width: 0; font-size: 14px; }
+table.mini td { padding: 8px 10px 8px 0; }
+table.mini td:first-child { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; font-weight: 400; }
+
+/* Skills */
+.skills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.skcol { padding: 16px 18px 18px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.skcol:first-child { border-left: 0; }
+.skcol .when { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--go); }
+.skcol ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.skcol li { display: block; font-size: 14px; }
+.skcol li span { display: block; }
+.skcol li code { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.skcol li code::before { content: "ratchet-"; color: var(--muted); font-weight: 400; }
+.skcol li span { font-size: 12.5px; color: var(--muted); }
+
+footer { border-top: 1px solid var(--rule); padding-top: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; max-width: 92ch; }
+footer a { color: var(--steer); }
+a:focus-visible { outline: 2px solid var(--steer); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .hero, .mode-grid, .twoup { grid-template-columns: 1fr; }
+  .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skcol:nth-child(3) { border-left: 0; }
+  .skcol:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .step { border-left: 1px solid var(--rule) !important; border-top: 1px solid var(--rule) !important; }
+  .step:nth-child(odd) { border-left: 0 !important; }
+  .step:nth-child(-n+2) { border-top: 0 !important; }
+  .rules, .files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rule, .file { border-left: 1px solid var(--rule) !important; border-top: 1px solid var(--rule) !important; }
+  .rule:nth-child(odd), .file:nth-child(odd) { border-left: 0 !important; }
+  .rule:nth-child(-n+2), .file:nth-child(-n+2) { border-top: 0 !important; }
+  .strip { grid-template-columns: 1fr; }
+  .st { border-left: 0; border-top: 1px solid var(--rule); }
+  .st:first-child { border-top: 0; }
+  .sec { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .skills { grid-template-columns: 1fr; }
+  .skcol { border-left: 0; }
+  .skcol + .skcol { border-top: 1px solid var(--rule); }
+  .steps, .rules, .files { grid-template-columns: 1fr; }
+  .step, .rule, .file { border-left: 0 !important; }
+  .step:nth-child(2), .rule:nth-child(2), .file:nth-child(2) { border-top: 1px solid var(--rule) !important; }
+  .plate-row { grid-template-columns: 7.5em 1fr; }
+}
+</style>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-left">
+      <p class="eyebrow">Operating model · infographic · protocol v2026.12.01</p>
+      <h1>The Ratcheting<br>Protocol<span>Progress only clicks forward</span></h1>
+      <p class="definition">A way of building software with AI agents where <b>every working feature, quality baseline and security baseline gets locked in</b>, like the click of a ratchet. Rigor grows as the codebase ages and as more writers work in it at once.</p>
+    </div>
+    <dl class="plate panel">
+      <div class="plate-head"><span>Spec plate</span><span>RP-02</span></div>
+      <div class="plate-row"><dt>The click</dt><dd>A tag on <code>main</code>, after verification</dd></div>
+      <div class="plate-row"><dt>Handoff</dt><dd><code>MANAGER_NOTES.md</code>, or the issue in a team</dd></div>
+      <div class="plate-row"><dt>Mode lives in</dt><dd><code>ratchet.yml</code>: phase + check-in level</dd></div>
+      <div class="plate-row"><dt>Process from</dt><dd>The branch prefix (the work type)</dd></div>
+      <div class="plate-row"><dt>Who switches</dt><dd>The lead, by PR. Rigor only goes up.</dd></div>
+      <div class="plate-row"><dt>Procedures</dt><dd>16 <code>ratchet-*</code> skills, loaded per step</dd></div>
+      <div class="plate-row"><dt>Live deploys</dt><dd>One named deployer; every attempt recorded</dd></div>
+      <div class="plate-row"><dt>Built from</dt><dd>Ratcheting v1, BMad Method, Matt Pocock's Loop and Factory</dd></div>
+    </dl>
+  </header>
+
+  <!-- CORE RULES -->
+  <section aria-labelledby="rules-h">
+    <div class="section-head">
+      <p class="eyebrow">The core</p>
+      <h2 id="rules-h">Six rules every agent reads, every session</h2>
+      <p class="lede"><code>RATCHETING.md</code> stays short on purpose. Everything else is loaded only when a step needs it, so sessions stay in the smart zone.</p>
+    </div>
+    <div class="rules panel">
+      <div class="rule"><span class="n">1</span><h3>Never backtrack</h3><p>If it works, it stays working. Lint and vulnerability counts may go down, never up.</p></div>
+      <div class="rule"><span class="n">2</span><h3>Explicit handoffs</h3><p>Every session ends by saying what was ratcheted and what's still in flight.</p></div>
+      <div class="rule"><span class="n">3</span><h3>Atomic gains</h3><p>One small, verified change beats ten lines of "maybe".</p></div>
+      <div class="rule"><span class="n">4</span><h3>GitFlow ratchet</h3><p>Work reaches <code>develop</code> through typed branches. <code>main</code> moves only after verification, and is tagged.</p></div>
+      <div class="rule"><span class="n">5</span><h3>Documentation is the lock</h3><p>If it isn't written in the repo, the ratchet hasn't clicked.</p></div>
+      <div class="rule"><span class="n">6</span><h3>Enforced, not remembered</h3><p>A rule no linter, hook, test or CI job checks is only a suggestion.</p></div>
+    </div>
+  </section>
+
+  <!-- MODE -->
+  <section aria-labelledby="mode-h">
+    <div class="section-head">
+      <p class="eyebrow">The mode · ratchet.yml</p>
+      <h2 id="mode-h">Two dials: how mature the code is, how many write at once</h2>
+      <p class="lede">The <b>phase</b> follows the codebase. The <b>check-in level</b> follows concurrent writers, and one person running parallel agents counts as several. <code>ratchet-status.sh</code> watches the signals and recommends a switch; the lead decides.</p>
+    </div>
+    <div class="mode-grid">
+      <div class="matrix-wrap panel">
+        <div class="matrix" role="table" aria-label="Allowed combinations of phase and check-in level">
+          <div class="hd rowhd" role="columnheader">Phase ↓ · Level →</div>
+          <div class="hd" role="columnheader">Level 0<b>Direct</b></div>
+          <div class="hd" role="columnheader">Level 1<b>Solo branches</b></div>
+          <div class="hd" role="columnheader">Level 2<b>Team flow</b></div>
+
+          <div class="rowhd"><b>1 · Discovery &amp; Foundation</b><span>Sources → swing → v0</span></div>
+          <div class="cell start"><b>Where projects start</b><span>Docs to develop; skeleton, spikes, swings on branches</span></div>
+          <div class="cell ok"><b>Allowed</b><span>Rare: discovery split across people who commit code</span></div>
+          <div class="cell ok"><b>Allowed</b><span>Parallel swings in many worktrees</span></div>
+
+          <div class="rowhd"><b>2 · Slicing</b><span>Issues, vertical slices</span></div>
+          <div class="cell no"><b>Drift ✖</b><span>Phase 2 never commits direct</span></div>
+          <div class="cell ok"><b>Solo default</b><span>One writer at a time</span></div>
+          <div class="cell ok"><b>Team default</b><span>2+ writers at once</span></div>
+
+          <div class="rowhd"><b>3 · Brownfield Rigor</b><span>Brakes, ratchets, AFK agents</span></div>
+          <div class="cell no"><b>Drift ✖</b><span>Never</span></div>
+          <div class="cell ok"><b>Solo maintainer</b><span>Also where takeovers start</span></div>
+          <div class="cell ok"><b>Steady state</b><span>Teams and unattended agents</span></div>
+        </div>
+      </div>
+      <div class="signals panel">
+        <h3>Signals that recommend a switch</h3>
+        <div class="sig"><span class="to">→ Phase 2 · L1</span><span class="why">A <code>*-v0</code> tag exists: the v0 gate passed</span></div>
+        <div class="sig"><span class="to">→ Level 2</span><span class="why">2+ concurrent writers: branch authors (7 days), open-PR authors, extra worktrees</span></div>
+        <div class="sig"><span class="to">→ Phase 3</span><span class="why">More hands: 2+ regular contributors, or agents to run unattended. Real users alone bring the production practices instead (AI review on every PR, scheduled scans), so a solo project can stay in Phase 2</span></div>
+        <div class="sig"><span class="to">Drift ✖</span><span class="why">Repo doesn't match the mode: Level 0 after Phase 1, CI guard left in, Level 2 without branch protection or real CODEOWNERS</span></div>
+      </div>
+    </div>
+    <div class="callout"><b class="k">Ratchet</b><span>A switch is a PR to <code>ratchet.yml</code> that adds a history entry, and CI refuses one without it. Moving to a lower phase or level needs an ADR named in that entry, so lowering rigor is always deliberate.</span></div>
+  </section>
+
+  <!-- PHASE 1 -->
+  <section aria-labelledby="p1-h">
+    <div class="section-head">
+      <p class="eyebrow">Phase 1 · Discovery &amp; Foundation</p>
+      <h2 id="p1-h">Gather everything, design once, swing big, gate hard</h2>
+      <p class="lede">Models can now build a working foundation in one pass. Your review time is the limit, so the big swing is wrapped in rich inputs before it and a strict gate after it.</p>
+    </div>
+    <div class="steps panel">
+      <div class="step"><div class="top"><span class="n">01</span><span class="who">Analyst</span></div><h3>Source intake</h3><p>Transcripts, SoWs, notes, plus the client's IT policies and hosting standards. Each registered with its authority, extracted in its own session.</p><span class="skl">ratchet-source-extract</span><span class="out">sources register · glossary</span></div>
+      <div class="step"><div class="top"><span class="n">02</span><span class="who">Analyst</span></div><h3>SME capture</h3><p>Open questions, walk-throughs, playback, no suggested answers. An ops / IT SME too: environments, change process, identity, backups.</p><span class="skl">ratchet-sme-interview</span><span class="out">rules · role matrix · ops facts</span></div>
+      <div class="step"><div class="top"><span class="n">03</span><span class="who">Analyst</span></div><h3>Data &amp; schemas</h3><p>Real schemas first; simulate the rest with a seeded generator. Volumes become sizing, retention becomes the backup policy.</p><span class="skl">—</span><span class="out">data dictionary · generator</span></div>
+      <div class="step"><div class="top"><span class="n">04</span><span class="who">Architect · Guardian</span></div><h3>Design grill</h3><p>Rounds of questions with recommended answers, including the infrastructure branch. Spikes settle unknowns. STRIDE threat model.</p><span class="skl">ratchet-design-grill · ratchet-spike</span><span class="out">ADRs · threat model · contract draft</span></div>
+      <div class="step"><div class="top"><span class="n">05</span><span class="who">Architect</span></div><h3>Stack &amp; conventions</h3><p>Linters, hooks and CI wired on an empty project. Infra skeleton first, then the app skeleton deploys through it.</p><span class="skl">ratchet-conventions</span><span class="out">tag v0-skeleton (both repos)</span></div>
+      <div class="step"><div class="top"><span class="n">06</span><span class="who">Architect</span></div><h3>PRD &amp; readiness</h3><p>Stories with IDs and source citations, kept in the PRD until the gate. Infra: staging, secrets store, previews, contract v1.</p><span class="skl">—</span><span class="out">docs/prd.md · requirements.yml</span></div>
+      <div class="step swing"><div class="top"><span class="n">07</span><span class="who">Developer</span></div><h3>Big swing × N</h3><p><code>swing/a</code>, <code>swing/b</code>… from the distilled docs, login and roles from the first line, each with a preview the infra track hosts.</p><span class="skl">ratchet-preview</span><span class="out">one PR + preview per swing</span></div>
+      <div class="step gate"><div class="top"><span class="n">08</span><span class="who">Owner · Guardian</span></div><h3>Joint v0 gate</h3><p>Compare swings, pick one (ADR), use it with every role. Infra: contract met, plans clean, no drift. Fix small findings, archive the rest.</p><span class="skl">ratchet-v0-gate</span><span class="out">tag v0 (both) → Phase 2</span></div>
+    </div>
+  </section>
+
+  <!-- INFRASTRUCTURE -->
+  <section aria-labelledby="infra-h">
+    <div class="section-head">
+      <p class="eyebrow">Infrastructure</p>
+      <h2 id="infra-h">One discovery, two build tracks, one contract</h2>
+      <p class="lede">Infra is decided in the same Phase 1 as the app, because hosting changes auth, residency changes the data model and the client's change process sets the release cadence. From step 5 it's built as a second track in its own repo, joined to the app by <code>deploy/requirements.yml</code>.</p>
+    </div>
+    <div class="tbl panel">
+      <table class="track-tbl">
+        <thead><tr><th>Phase 1 step</th><th>App track</th><th>Infra track</th></tr></thead>
+        <tbody>
+          <tr><td>1–3 · Sources, SMEs, data</td><td>Discovery</td><td>Same discovery: an ops / IT SME, IT policies, sizing. No infra code yet.</td></tr>
+          <tr><td>4 · Design grill</td><td>Design decisions, ADRs</td><td>Infrastructure branch: hosting, IaC tool, environments, identities, secrets, network, backup, cost. Spikes. Draft contract.</td></tr>
+          <tr><td>5 · Skeleton</td><td><code>chore/v0-skeleton</code>, deployed through the infra pipeline</td><td><b>Built first:</b> infra repo, IaC, plan/apply pipeline, a dev/preview environment</td></tr>
+          <tr><td>6 · PRD</td><td>Stories</td><td>Staging, secrets store, per-branch previews, contract v1</td></tr>
+          <tr><td>7 · Swings</td><td><code>swing/a</code>, <code>swing/b</code>…</td><td>Hosts the previews. New needs found → contract change, infra PR first.</td></tr>
+          <tr><td>8 · v0 gate</td><td>Pick, use, review, tag <code>v0</code></td><td><b>Joint gate:</b> contract met, plans clean, no drift, deploy identity works. Tagged <code>v0</code> too.</td></tr>
+          <tr><td>Phase 2</td><td>Feature slices</td><td>Production, backups, monitoring and alerts, all before the first release</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="twoup">
+      <div class="panel" style="padding:18px 20px">
+        <h3 style="font-size:18px;font-weight:700;font-stretch:100%;margin-bottom:10px">The infra repo's rules</h3>
+        <table class="mini">
+          <tbody>
+            <tr><td>The test</td><td>A plan posted on every PR; destroys and replacements need the owner</td></tr>
+            <tr><td>Who applies</td><td><b>Only the pipeline</b>, by OIDC. Agents write code and plans, never apply.</td></tr>
+            <tr><td>Production</td><td>A <code>v*</code> tag, a reviewer reads the plan, exactly that plan is applied</td></tr>
+            <tr><td>Verification</td><td>A second plan after every apply must be empty</td></tr>
+            <tr><td>Ratchet</td><td>Misconfigurations only go down; <b>drift stays at zero</b> (checked nightly)</td></tr>
+            <tr><td>Set up with</td><td><code>new-project.sh --profile infra</code> · <code>setup-repo.sh --profile infra</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="term" role="img" aria-label="Example contract file deploy/requirements.yml listing the port, health endpoint, config and secret names, and managed services the app needs">
+<pre><span class="d"># deploy/requirements.yml — owned by the app repo</span>
+<span class="k">service:</span>
+  port: 8080
+  health: /health        <span class="d"># the deploy health check</span>
+<span class="k">config:</span>
+  - APP_ENV
+<span class="k">secrets:</span>                 <span class="d"># names only, never values</span>
+  - DATABASE_URL
+  - OIDC_CLIENT_SECRET
+<span class="k">services:</span>
+  - kind: postgres
+    backup: daily
+<span class="d"># The deploy ratchet refuses to merge if staging
+# or the live host doesn't provide every name.</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- BRANCHES -->
+  <section aria-labelledby="git-h">
+    <div class="section-head">
+      <p class="eyebrow">Branches over a project's life</p>
+      <h2 id="git-h">The branch prefix picks the process</h2>
+      <p class="lede">Each kind of work gets its own branch type, and each type carries its own rules for testing and merging. Here is how the branches look from the first spike to a team's first hotfix.</p>
+    </div>
+    <figure>
+      <div class="diagram panel">
+        <svg viewBox="0 0 1000 350" role="img" aria-label="Git branch diagram across three stages. Phase 1 at Level 0: a spike branch is archived as a tag and never merged; a chore v0-skeleton branch is squash-merged into develop and main fast-forwards to the v0-skeleton tag; two swing branches run in parallel, swing a is merged into develop with a merge commit and swing b is archived; main fast-forwards to the v0 tag. Phase 2 at Level 1: feature and fix branches are squash-merged into develop and main fast-forwards to a release tag. Level 2: a release branch is cut from develop, the deploy ratchet fast-forwards main and tags it, and main is merged back into develop; a hotfix branch from main is fast-forwarded, tagged and merged back into develop.">
+          <!-- stage bands -->
+          <rect class="band" x="160" y="4" width="310" height="340"/>
+          <rect class="band" x="480" y="4" width="220" height="340"/>
+          <rect class="band" x="710" y="4" width="285" height="340"/>
+          <text class="band-label" x="170" y="20">PHASE 1 · LEVEL 0</text>
+          <text class="band-label" x="490" y="20">PHASE 2 · LEVEL 1</text>
+          <text class="band-label" x="720" y="20">LEVEL 2 · TEAM FLOW</text>
+
+          <!-- lane labels -->
+          <text class="lane-label" x="12" y="44">hotfix/</text>
+          <text class="lane-label" x="12" y="84">main</text>
+          <text class="lane-label" x="12" y="129">release/</text>
+          <text class="lane-label" x="12" y="174">develop</text>
+          <text class="lane-label" x="12" y="219">feature/ fix/ chore/</text>
+          <text class="lane-label" x="12" y="262">swing/a</text>
+          <text class="lane-label" x="12" y="286">swing/b</text>
+          <text class="lane-label" x="12" y="324">spike/</text>
+
+          <!-- trunk lines -->
+          <line class="l-main" x1="160" y1="80" x2="992" y2="80"/>
+          <line class="l-dev" x1="160" y1="170" x2="992" y2="170"/>
+
+          <!-- Phase 1: spike, archived -->
+          <path class="l-spike" d="M180,170 L198,320 L250,320"/>
+          <circle class="c-spike" cx="214" cy="320" r="4.5"/><circle class="c-spike" cx="236" cy="320" r="4.5"/>
+          <rect class="arch-box" x="256" y="311" width="74" height="18"/>
+          <text class="arch-text" x="293" y="324" text-anchor="middle">archive tag</text>
+
+          <!-- Phase 1: chore/v0-skeleton, squash -->
+          <path class="l-work" d="M268,170 L285,215 L330,215 L345,170"/>
+          <circle class="c-work" cx="298" cy="215" r="4.5"/><circle class="c-work" cx="318" cy="215" r="4.5"/>
+          <text class="lbl" x="290" y="236">v0-skeleton</text>
+          <circle class="c-squash" cx="345" cy="170" r="6"/>
+          <path class="l-ff" d="M350,165 L360,86"/>
+          <rect class="tag-box" x="322" y="52" width="80" height="17"/>
+          <text class="tag-text" x="362" y="64" text-anchor="middle">v0-skeleton</text>
+
+          <!-- Phase 1: swings a and b -->
+          <path class="l-work" d="M372,170 L388,258 L438,258 L452,170"/>
+          <circle class="c-work" cx="400" cy="258" r="4.5"/><circle class="c-work" cx="418" cy="258" r="4.5"/><circle class="c-work" cx="436" cy="258" r="4.5"/>
+          <path class="l-work" d="M376,170 L392,282 L420,282" style="opacity:.75"/>
+          <circle class="c-work" cx="402" cy="282" r="4.5"/><circle class="c-work" cx="418" cy="282" r="4.5"/>
+          <rect class="arch-box" x="424" y="273" width="44" height="18"/>
+          <text class="arch-text" x="446" y="286" text-anchor="middle">archive</text>
+          <circle class="c-merge" cx="452" cy="170" r="7"/>
+          <path class="l-ff" d="M455,163 L462,86"/>
+          <rect class="tag-box" x="446" y="52" width="32" height="17"/>
+          <text class="tag-text" x="462" y="64" text-anchor="middle">v0</text>
+
+          <!-- Phase 2: feature and fix, squash -->
+          <path class="l-work" d="M492,170 L506,215 L540,215 L554,170"/>
+          <circle class="c-work" cx="515" cy="215" r="4.5"/><circle class="c-work" cx="533" cy="215" r="4.5"/>
+          <text class="lbl" x="497" y="236">feature/12</text>
+          <circle class="c-squash" cx="554" cy="170" r="6"/>
+          <path class="l-work" d="M578,170 L592,215 L624,215 L638,170"/>
+          <circle class="c-work" cx="602" cy="215" r="4.5"/><circle class="c-work" cx="618" cy="215" r="4.5"/>
+          <text class="lbl" x="586" y="236">fix/57 · test 1st</text>
+          <circle class="c-squash" cx="638" cy="170" r="6"/>
+          <path class="l-ff" d="M645,164 L655,86"/>
+          <rect class="tag-box" x="615" y="52" width="80" height="17"/>
+          <text class="tag-text" x="655" y="64" text-anchor="middle">v2026.11.30</text>
+
+          <!-- Level 2: release -->
+          <path class="l-rel" d="M722,170 L736,125 L790,125"/>
+          <circle class="c-rel" cx="752" cy="125" r="4.5"/><circle class="c-rel" cx="772" cy="125" r="4.5"/>
+          <text class="lbl" x="736" y="146">fixes only</text>
+          <path class="l-ff" d="M792,121 L805,86"/>
+          <rect class="tag-box" x="765" y="52" width="80" height="17"/>
+          <text class="tag-text" x="805" y="64" text-anchor="middle">v2026.12.15</text>
+          <path class="l-back" d="M812,80 L828,166"/>
+          <circle class="c-merge" cx="830" cy="170" r="7"/>
+
+          <!-- Level 2: hotfix -->
+          <path class="l-rel" d="M862,80 L876,40 L912,40"/>
+          <circle class="c-rel" cx="888" cy="40" r="4.5"/><circle class="c-rel" cx="904" cy="40" r="4.5"/>
+          <text class="lbl" x="880" y="28">test 1st</text>
+          <path class="l-ff" d="M914,44 L932,76"/>
+          <rect class="tag-box" x="892" y="90" width="80" height="17"/>
+          <text class="tag-text" x="932" y="102" text-anchor="middle">v2026.12.16</text>
+          <path class="l-back" d="M940,80 L962,166"/>
+          <circle class="c-merge" cx="964" cy="170" r="7"/>
+        </svg>
+      </div>
+      <div class="legend"><span><i class="dot sq"></i>squash merge</span><span><i class="dot mc"></i>merge commit</span><span><i class="dot wk"></i>work commit</span><span><i class="ffline"></i>fast-forward (deploy ratchet)</span><span><i class="tagchip">tag</i>the click</span></div>
+      <figcaption><code>main</code> only ever moves by fast-forward after isolated verification. Back-merges into <code>develop</code> keep a merge commit, so the next release can still fast-forward. Spikes and losing swings are never merged; archive tags keep what was learned without keeping the code.</figcaption>
+    </figure>
+
+    <div class="tbl panel">
+      <table>
+        <thead><tr><th>Branch</th><th>When</th><th>Process</th><th>Enforced by the PR check</th><th>Merge</th></tr></thead>
+        <tbody>
+          <tr class="never"><td>spike/&lt;topic&gt;</td><td>Exploring an unknown</td><td>Time-boxed; answer goes in an ADR</td><td class="enf">Refused, always</td><td>Never. Archive tag.</td></tr>
+          <tr><td>swing/&lt;variant&gt;</td><td>Phase 1 foundation</td><td>One per attempt; compared at the v0 gate</td><td class="enf">Refused after Phase 1</td><td>Winner: merge commit</td></tr>
+          <tr><td>feature/&lt;n&gt;-slug</td><td>New behavior</td><td>Acceptance tests first</td><td>Naming</td><td>Squash</td></tr>
+          <tr><td>fix/&lt;n&gt;-slug</td><td>Bug not yet live</td><td>Failing regression test first</td><td class="enf">Must add or change a test</td><td>Squash</td></tr>
+          <tr><td>hotfix/&lt;slug&gt;</td><td>Live and urgent</td><td>From <code>main</code>; smallest change</td><td class="enf">Must add or change a test</td><td>Fast-forward, back-merge</td></tr>
+          <tr><td>chore/&lt;slug&gt;</td><td>Tooling, CI, deps, mode</td><td>New packages checked as real</td><td>Deps → <code>security</code> label · <code>ratchet.yml</code> → <code>hitl</code></td><td>Squash</td></tr>
+          <tr><td>docs/&lt;slug&gt;</td><td>Docs only</td><td>Glossary and ADR rules apply</td><td class="enf">Only doc files</td><td>Squash</td></tr>
+          <tr><td>release/&lt;date&gt;</td><td>Level 2 release</td><td>Release owner; fixes only</td><td>Naming</td><td>Fast-forward, back-merge</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- WHEREAMI -->
+  <section aria-labelledby="where-h">
+    <div class="section-head">
+      <p class="eyebrow">Every session starts here</p>
+      <h2 id="where-h">One command says which process applies</h2>
+      <p class="lede">The mode sets how strict to be, the branch type picks the process, and the issue's labels add who reviews and how carefully. <code>--whereami</code> combines all three.</p>
+    </div>
+    <div class="twoup">
+      <div class="term" role="img" aria-label="Example output of ratchet-status.sh --whereami on a fix branch at Level 2">
+<pre><span class="d">$</span> .ratchet/tools/ratchet-status.sh --whereami
+<span class="k">Mode:</span>    Phase 2 · Level 2 (team flow)
+<span class="k">Branch:</span>  fix/57-null-due-date  → work type: fix
+<span class="k">Issue:</span>   #57 Due date crashes when empty
+         labels: hitl, security · assigned: alice
+<span class="k">Do:</span>      reproduce first: a failing regression
+         test, then the fix
+<span class="k">Checks:</span>  ci, security, ratchet-status;
+         the PR must add or change a test
+<span class="k">Merge:</span>   squash into develop, after an
+         independent approval
+<span class="r">Extra:</span>   security → SecOps Challenger review
+<span class="r">Extra:</span>   hitl → the agent doesn't merge it</pre>
+      </div>
+      <div class="panel" style="padding:18px 20px">
+        <h3 style="font-size:18px;font-weight:700;font-stretch:100%;margin-bottom:6px">Sync first, in this order</h3>
+        <ol class="sync">
+          <li><span>1</span>Read <code>ratchet.yml</code> and run <code>ratchet-status.sh</code>: the mode, and any drift</li>
+          <li><span>2</span>Read <code>MANAGER_NOTES.md</code>: intent and the last handoff</li>
+          <li><span>3</span>Read the last 3 commits: the current click</li>
+          <li><span>4</span>Assign yourself the issue: the assignment is the lock</li>
+          <li><span>5</span>Branch by work type, run <code>--whereami</code>, follow it</li>
+          <li><span>6</span>If the work stops fitting the branch type, stop and say so</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILLS -->
+  <section aria-labelledby="skills-h">
+    <div class="section-head">
+      <p class="eyebrow">Procedures on demand</p>
+      <h2 id="skills-h">Sixteen skills, one for each step</h2>
+      <p class="lede">Each step is a <code>ratchet-*</code> skill: a <code>SKILL.md</code> whose description says when to use it, so it loads only when that step comes up. Claude Code reads them from <code>.claude/skills/</code>; Gemini CLI gets <code>/ratchet:&lt;name&gt;</code> commands pointing at the same files. A SessionStart hook runs <code>ratchet-status</code> and <code>--whereami</code> before any of them.</p>
+    </div>
+    <div class="skills panel">
+      <div class="skcol"><span class="when">Phase 1</span><ul>
+        <li><code>source-extract</code><span>one source, cited</span></li>
+        <li><code>sme-interview</code><span>experts, ops / IT, no leading</span></li>
+        <li><code>design-grill</code><span>incl. infra branch, STRIDE</span></li>
+        <li><code>spike</code><span>answer → ADR → archive</span></li>
+        <li><code>conventions</code><span>decide, then enforce</span></li>
+        <li><code>preview</code><span>any branch, for SMEs and QA</span></li>
+        <li><code>v0-gate</code><span>compare, gate, tag, hand over</span></li>
+      </ul></div>
+      <div class="skcol"><span class="when">Every change</span><ul>
+        <li><code>slice-prd</code><span>stories → vertical slices</span></li>
+        <li><code>implement-slice</code><span>pick up, test-first, PR</span></li>
+        <li><code>review-pr</code><span>AI reviewer or Challenger</span></li>
+        <li><code>infra-plan</code><span>IaC change, plan in the PR</span></li>
+      </ul></div>
+      <div class="skcol"><span class="when">Lead &amp; release owner</span><ul>
+        <li><code>release</code> †<span>prepare, hand to the deployer</span></li>
+        <li><code>mode-switch</code> †<span>ratchet.yml PR, setup-repo</span></li>
+        <li><code>takeover</code> †<span>adopt an existing codebase</span></li>
+      </ul></div>
+      <div class="skcol"><span class="when">Improve the system</span><ul>
+        <li><code>retro</code><span>each escape → a rule or check</span></li>
+        <li><code>architecture-review</code><span>deep modules, boundary lint</span></li>
+      </ul></div>
+    </div>
+    <p class="note">† Only when a person invokes it; agents can't start these on their own. <b>There is no live-deploy skill on purpose:</b> a skill would make deploying easier for any agent, so live deploys stay a script that checks the named deployer.</p>
+  </section>
+
+  <!-- DEPLOY -->
+  <section aria-labelledby="dep-h">
+    <div class="section-head">
+      <p class="eyebrow">The deploy ratchet</p>
+      <h2 id="dep-h">Verify in isolation, then click, then swap</h2>
+      <p class="lede">Only the deployer named in <code>ratchet.yml</code> touches a live host, and the script checks. Anyone can run a preview.</p>
+    </div>
+    <div class="strip panel">
+      <div class="st"><span class="n">PREFLIGHT</span><h3>Right person</h3><p><code>user@host</code> must match <code>deployer:</code>. An emergency override is allowed and recorded with its reason.</p></div>
+      <div class="st"><span class="n">STEP 1–2</span><h3>Build + verify</h3><p>Isolated worktree, staging values only. Health, image scan, and the <b>contract</b>: every name reaches staging and the live host.</p></div>
+      <div class="st"><span class="n">STEP 3</span><h3>Fast-forward + tag</h3><p><code>main</code> moves only now. The tag is the click. A refused push resets local <code>main</code>.</p></div>
+      <div class="st"><span class="n">STEP 4</span><h3>Swap live</h3><p>Unhealthy? Fail loud. No silent rollback; a person decides.</p></div>
+      <div class="st"><span class="n">STEP 5–6</span><h3>Log + back-merge PR</h3><p>Logged with who deployed. Back-merge to <code>develop</code> by PR: the deployer never writes there.</p></div>
+    </div>
+    <p class="note"><b>Every attempt is recorded:</b> a local log always, and a <code>deploy-failure</code> issue with the failing step and output on exit 1 or 2. <b>The deploy key bypasses rules on <code>main</code> only.</b> <b>Previews:</b> <code>--preview</code> runs any branch in its own worktree and compose project for SMEs and QA, and never merges, tags or touches live.</p>
+  </section>
+
+  <!-- SECURITY -->
+  <section aria-labelledby="sec-h">
+    <div class="section-head">
+      <p class="eyebrow">Runs through every phase</p>
+      <h2 id="sec-h">Security gets heavier as the ratchet turns</h2>
+    </div>
+    <div class="sec">
+      <div><h3>Phase 1</h3><ul><li>Data classes and obligations pulled from sources</li><li>Role and permission matrix from SMEs</li><li>STRIDE threat model, criticality analysis</li><li>Auth ADR: the identity provider over OIDC, never home-built</li><li>Scanners wired into the skeleton</li><li>Login and roles in the swing from line one</li></ul></div>
+      <div><h3>Phase 2</h3><ul><li>Every slice answers "security impact"</li><li><code>security</code> label → SecOps Challenger review</li><li>Secrets, dependency CVEs, static analysis and image scans on every PR</li><li>Negative authorization tests per slice</li></ul></div>
+      <div><h3>Phase 3</h3><ul><li>Challenger on every PR</li><li>Nightly scans: new CVEs hit untouched code</li><li>Nightly infra drift checks</li><li>Vulnerability ratchet with expiring exceptions</li><li>Pen test before go-live and major releases</li><li>Quarterly access review, secret rotation</li></ul></div>
+    </div>
+    <p class="note"><b>Fix order:</b> known exploited (CISA KEV) or critical and reachable first, then by exploit likelihood (EPSS), then severity (CVSS). <b>Agent risks:</b> invented package names, production credentials in sandboxes, and instructions hidden in source documents. Every new dependency is called out and checked.</p>
+  </section>
+
+  <!-- FILES -->
+  <section aria-labelledby="files-h">
+    <div class="section-head">
+      <p class="eyebrow">What's in a project</p>
+      <h2 id="files-h">One short file always loaded, the rest on demand</h2>
+    </div>
+    <div class="files panel">
+      <div class="file"><span class="when">Every session</span><code>RATCHETING.md</code><p>Core rules, phases, work types, levels, the "read this when" table</p></div>
+      <div class="file"><span class="when">Every session</span><code>ratchet.yml</code><p>Phase, check-in level, owners, thresholds, switch history</p></div>
+      <div class="file"><span class="when">Every session</span><code>MANAGER_NOTES.md</code><p>Intent, open questions, the ratcheted log, the handoff</p></div>
+      <div class="file"><span class="when">At that phase or topic</span><code>.ratchet/playbooks/</code><p>Phases 1–3, modes, check-in levels, scaling, security, deploy</p></div>
+      <div class="file"><span class="when">At that step</span><code>.claude/skills/ratchet-*</code><p>16 skills, one per step; Gemini CLI: <code>/ratchet:&lt;name&gt;</code> commands in <code>.gemini/</code></p></div>
+      <div class="file"><span class="when">Run as needed</span><code>.ratchet/tools/</code><p><code>new-project</code>, <code>setup-labels</code>, <code>ratchet-status</code>, <code>ratcheted-deploy</code></p></div>
+      <div class="file"><span class="when">Grows in Phase 1</span><code>docs/</code><p>Source register, glossary, data dictionary, ADRs, PRD, threat model, conventions</p></div>
+      <div class="file"><span class="when">Enforces</span><code>.github/</code><p>Issue forms, PR template, CODEOWNERS, Dependabot, ci / security / ratchet-status workflows</p></div>
+      <div class="file"><span class="when">Points to the core</span><code>AGENTS.md · CLAUDE.md · GEMINI.md</code><p>One line each: read <code>RATCHETING.md</code>. No rules of their own.</p></div>
+      <div class="file"><span class="when">Every session start</span><code>.claude/settings.json</code><p>SessionStart hook: <code>ratchet-status</code> and <code>--whereami</code> run before any work</p></div>
+      <div class="file"><span class="when">The seam</span><code>deploy/requirements.yml</code><p>The contract with the infrastructure; checked by every deploy</p></div>
+      <div class="file"><span class="when">Infra repos only</span><code>infra/ · infra-*.yml</code><p><code>--profile infra</code>: environments, plan / apply / drift workflows</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Step by step: <a href="https://claude.ai/artifact/HQYt3iuAGRDH1UJEb8ZQ4i">Ratcheting Protocol Flow</a>, the process flow with one project traced end to end.</span>
+    <span>Companion sheets: <a href="https://claude.ai/artifact/28g7Xypb3mzBaJyUgMFXJF">The Software Factory</a> and <a href="https://claude.ai/artifact/UwXkR2HUQXJhYBAKrytmag">The Real Engineering Loop</a>, summaries of Matt Pocock's ideas that this protocol draws on.</span>
+    <span>Source: the Ratcheting Protocol repository (<code>RATCHETING.md</code>, <code>playbooks/</code>, <code>skills/</code>, <code>tools/</code>), version v2026.12.01. Tag dates in the branch diagram are illustrative.</span>
+  </footer>
+</div>

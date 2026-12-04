@@ -1,0 +1,39 @@
+name: Story (Phase 3)
+description: A new requirement or change request, once the PRD is archived.
+title: "Story: <capability>"
+labels: ["story"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: Story
+      value: |
+        As a [role],
+        I want [capability],
+        so that [outcome].
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Concrete examples from the requester or SME. Include who must NOT be able to do this.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Who asked, and where (contract change, ticket, meeting, SME). Register new documents in docs/sources/README.md.
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["Must", "Should", "Could"]
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: The Scrum Master slices this into `slice` issues (sub-issues of this story) with the `ratchet-slice-prd` skill.

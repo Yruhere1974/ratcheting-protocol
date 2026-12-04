@@ -1,0 +1,96 @@
+name: infra-plan
+
+# Every PR: format, validate, lint, misconfiguration scan, and a plan per environment posted on the PR.
+# The job is called "plan" so it can be a required check (setup-repo.sh --profile infra).
+# Terraform by default; for OpenTofu swap the setup step for opentofu/setup-opentofu and "terraform" for "tofu".
+# Bicep or Ansible instead: see infra/README.md.
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+  pull-requests: write   # post the plan as a PR comment, label destroys as hitl
+  id-token: write        # OIDC to the cloud: read-only plan role, never an apply role
+
+env:
+  ENVIRONMENTS: "dev staging production"
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backend configured?
+        run: |
+          if grep -l "RATCHET: backend not configured" infra/envs/*/backend.tf 2>/dev/null; then
+            echo "::error::Remote state isn't configured for the environments listed above (Phase 1 step 5). See infra/envs/<env>/backend.tf."
+            exit 1
+          fi
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@v4
+
+      # --- Cloud login with a READ-ONLY plan identity (OIDC, no stored keys). Uncomment one. ---------
+      # - uses: azure/login@v2
+      #   with:
+      #     client-id: ${{ vars.AZURE_PLAN_CLIENT_ID }}
+      #     tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      #     subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # - uses: aws-actions/configure-aws-credentials@v4
+      #   with:
+      #     role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+      #     aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Format
+        run: terraform fmt -check -recursive infra
+
+      - name: Validate, lint and plan each environment
+        run: |
+          set -o pipefail
+          : > plan.md
+          echo "## Infra plan" >> plan.md
+          for env in $ENVIRONMENTS; do
+            dir="infra/envs/$env"
+            [ -d "$dir" ] || continue
+            terraform -chdir="$dir" init -input=false -no-color
+            terraform -chdir="$dir" validate -no-color
+            tflint --chdir="$dir" --no-color
+            terraform -chdir="$dir" plan -input=false -lock=false -no-color -out=tfplan > "plan-$env.txt"
+            summary="$(grep -E '^(Plan:|No changes\.)' "plan-$env.txt" | tail -n1)"
+            {
+              echo ""; echo "### $env — ${summary:-see log}"
+              echo "<details><summary>Plan output</summary>"; echo; echo '```'
+              # Plans can contain sensitive values: only the resource-change lines go on the PR.
+              grep -E '^\s*(#|[-+~]|Plan:|No changes)' "plan-$env.txt" | head -n 300
+              echo '```'; echo "</details>"
+            } >> plan.md
+          done
+          cat plan.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Misconfiguration scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: infra
+          severity: CRITICAL,HIGH
+          trivyignores: .trivyignore
+          exit-code: "1"
+
+      # Policy as code (optional): conftest test plan JSON against policies/ (OPA/Rego).
+
+      - name: Post the plan, flag destroys
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if grep -qE 'will be destroyed|must be replaced' plan-*.txt 2>/dev/null; then
+            printf '\n> **⚠ This plan destroys or replaces resources.** The owner must approve explicitly before merge (any stateful resource: confirm data is safe).\n' >> plan.md
+            gh pr edit "$PR_NUMBER" --add-label hitl || true
+          fi
+          gh pr comment "$PR_NUMBER" --body-file plan.md --edit-last 2>/dev/null || gh pr comment "$PR_NUMBER" --body-file plan.md || echo "Couldn't comment (fork PR?); the plan is in the job summary."

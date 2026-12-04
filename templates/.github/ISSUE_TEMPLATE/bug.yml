@@ -1,0 +1,42 @@
+name: Bug
+description: Something that worked, or should work, doesn't. Never report vulnerabilities here — see SECURITY.md.
+title: "Bug: <what goes wrong>"
+labels: ["bug", "hitl"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic data or test users. Never paste real personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / tag / environment
+      placeholder: "v2026.12.01-v0, staging"
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Regression?
+      description: Did this work in an earlier tag? Regressions are the only true failure — they jump the queue.
+      options: ["Yes — it used to work", "No / unknown"]
+    validations:
+      required: true
+  - type: input
+    id: story
+    attributes:
+      label: Related story
+      placeholder: "US-07"

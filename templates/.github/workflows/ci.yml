@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---------------------------------------------------------------
+      # Phase 1 step 5: replace this guard with the stack's steps.
+      # CI fails until it is configured, so an unconfigured project can
+      # never look green. ("Enforced, not remembered.")
+      # ---------------------------------------------------------------
+      - name: Stack not configured
+        run: |
+          echo "::error::CI has no stack steps yet. Run skill ratchet-conventions (Phase 1 step 5) and fill in .github/workflows/ci.yml."
+          exit 1
+
+      # --- .NET -------------------------------------------------------
+      # - uses: actions/setup-dotnet@v4
+      #   with: { dotnet-version: "8.0.x" }
+      # - run: dotnet restore
+      # - run: dotnet format --verify-no-changes
+      # - run: dotnet build --no-restore -warnaserror
+      # - run: dotnet test --no-build
+
+      # --- Python -----------------------------------------------------
+      # - uses: actions/setup-python@v5
+      #   with: { python-version: "3.12" }
+      # - run: pip install -r requirements-dev.txt
+      # - run: ruff format --check .
+      # - run: ruff check .
+      # - run: pyright
+      # - run: pytest
+
+      # --- TypeScript / Node -----------------------------------------
+      # - uses: actions/setup-node@v4
+      #   with: { node-version: "22", cache: "npm" }
+      # - run: npm ci
+      # - run: npx prettier --check .
+      # - run: npx eslint . --max-warnings 0
+      # - run: npx tsc --noEmit
+      # - run: npm test
+
+      # --- Lint ratchet (Phase 3, optional) ---------------------------
+      # Fail if the lint baseline file grew compared with the target branch.

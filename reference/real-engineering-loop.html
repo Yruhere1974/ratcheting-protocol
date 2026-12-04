@@ -1,0 +1,546 @@
+<title>The Real Engineering Loop</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: companion spec sheet to "The Software Factory". Same concrete ground; colour = who is working (blue: you, amber: agent AFK, red: checks). */
+:root {
+  --bg: #E9ECEA;
+  --surface: #F6F7F5;
+  --ink: #182024;
+  --muted: #586368;
+  --rule: #C6CDCB;
+  --brake: #C23A2B;
+  --steer: #2D5E86;
+  --go: #A86A00;
+  --steel: #6E7B80;
+  --brake-wash: #F3DCD8;
+  --steer-wash: #D9E5EF;
+  --go-wash: #F2E4C8;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+    --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+    --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111618; --surface: #192023; --ink: #E4E9E8; --muted: #93A0A4; --rule: #2E383C;
+  --brake: #EF6A5A; --steer: #7FAED6; --go: #E3A63A; --steel: #8D9AA0;
+  --brake-wash: #3A1E1B; --steer-wash: #18293A; --go-wash: #33270F;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+  display: flex; flex-direction: column; gap: 72px;
+}
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+p { margin: 0; }
+code { font-family: var(--mono); font-size: .88em; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.section-head { display: flex; flex-direction: column; gap: 8px; max-width: 68ch; }
+h2 { font-size: clamp(26px, 3.6vw, 38px); font-weight: 800; font-stretch: 112%; line-height: 1.05; letter-spacing: -.01em; }
+.lede { color: var(--muted); font-size: 17px; }
+section { display: flex; flex-direction: column; gap: 28px; }
+.panel { border: 2px solid var(--ink); background: var(--surface); }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-bottom: 32px; border-bottom: 3px solid var(--ink); }
+.hero-left { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.hero h1 { font-size: clamp(48px, 9vw, 112px); font-weight: 800; font-stretch: 62%; line-height: .88; text-transform: uppercase; letter-spacing: -.01em; }
+.hero h1 span { display: block; font-stretch: 125%; font-size: .5em; letter-spacing: .02em; color: var(--steer); }
+.definition { font-size: 19px; max-width: 42ch; }
+.definition b { font-weight: 600; }
+.hero-right { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.plate { margin: 0; font-family: var(--mono); font-size: 13px; }
+.plate-head { background: var(--ink); color: var(--bg); padding: 8px 14px; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; display: flex; justify-content: space-between; }
+.plate-row { display: grid; grid-template-columns: 9.5em 1fr; border-top: 1px solid var(--rule); }
+.plate-head + .plate-row { border-top: 0; }
+.plate-row > * { padding: 10px 14px; }
+.plate-row dt { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; border-right: 1px solid var(--rule); display: flex; align-items: center; }
+.plate-row dd { margin: 0; font-family: var(--body); font-size: 15px; }
+.quote { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(20px, 2.4vw, 26px); line-height: 1.2; border-left: 4px solid var(--steer); padding-left: 16px; }
+.quote cite { display: block; font-family: var(--mono); font-style: normal; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 8px; letter-spacing: .04em; }
+
+/* Legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 14px; height: 14px; display: inline-block; border: 2px solid; }
+.lg-you i { border-color: var(--steer); background: var(--steer-wash); }
+.lg-afk i { border-color: var(--go); background: var(--go-wash); }
+.lg-chk i { border-color: var(--brake); background: var(--brake-wash); }
+
+/* Diagrams */
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.diagram { overflow-x: auto; padding: 12px; }
+.diagram svg { display: block; width: 100%; height: auto; color: var(--ink); }
+.loop-svg { min-width: 900px; }
+.slice-svg { min-width: 620px; }
+figcaption { font-size: 14px; color: var(--muted); max-width: 80ch; }
+svg text { font-family: var(--body); fill: var(--ink); }
+svg .lane { fill: var(--bg); }
+svg .lane-label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; fill: var(--muted); }
+svg .box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+svg .box-steer { fill: var(--steer-wash); stroke: var(--steer); stroke-width: 2; }
+svg .box-brake { fill: var(--brake-wash); stroke: var(--brake); stroke-width: 2; }
+svg .box-go { fill: var(--go-wash); stroke: var(--go); stroke-width: 2; }
+svg .box-band { fill: var(--surface); stroke: var(--steel); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .t { font-family: var(--display); font-weight: 700; font-size: 15px; }
+svg .s { font-size: 11.5px; fill: var(--muted); }
+svg .lbl { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+svg .note { font-size: 13px; fill: var(--muted); }
+svg .edge { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+svg .edge-steer { fill: none; stroke: var(--steer); stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: var(--steel); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .head { fill: var(--ink); }
+svg .head-steer { fill: var(--steer); }
+svg .head-steel { fill: var(--steel); }
+svg .cell { fill: var(--surface); stroke: var(--rule); stroke-width: 1.5; }
+svg .cell-hot { fill: var(--go-wash); stroke: var(--go); stroke-width: 2; }
+svg .num { font-family: var(--display); font-weight: 700; font-size: 16px; fill: var(--muted); }
+svg .num-hot { font-family: var(--display); font-weight: 800; font-size: 16px; fill: var(--go); }
+svg .ink-fill { fill: var(--ink); }
+svg .wash-fill { fill: var(--steer-wash); stroke: var(--steer); stroke-width: 1.5; }
+svg .wire { stroke: var(--steel); stroke-width: 1.5; fill: none; }
+
+/* Stages */
+.stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.stage { padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); min-width: 0; }
+.stage:nth-child(3n+1) { border-left: 0; }
+.stage:nth-child(-n+3) { border-top: 0; }
+.stage .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.stage .n { font-family: var(--display); font-weight: 800; font-stretch: 62%; font-size: 34px; line-height: 1; }
+.stage .who { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border: 1.5px solid; white-space: nowrap; }
+.who-you { color: var(--steer); background: var(--steer-wash); }
+.who-afk { color: var(--go); background: var(--go-wash); }
+.who-chk { color: var(--brake); background: var(--brake-wash); }
+.stage h3 { font-size: 22px; font-weight: 800; font-stretch: 108%; }
+.stage p { font-size: 14.5px; color: var(--muted); }
+.io { display: grid; grid-template-columns: 3.2em 1fr; gap: 2px 8px; font-size: 13.5px; margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--rule); }
+.io dt { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+.io dd { margin: 0; }
+
+/* Context bar */
+.ctx { padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 14px; }
+.ctx-bar { position: relative; height: 44px; display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); }
+.ctx-bar .smart { background: var(--steer-wash); display: flex; align-items: center; padding-left: 14px; font-family: var(--display); font-weight: 700; color: var(--steer); }
+.ctx-bar .dumb { background: repeating-linear-gradient(135deg, var(--brake-wash) 0 8px, var(--surface) 8px 16px); display: flex; align-items: center; justify-content: flex-end; padding-right: 14px; font-family: var(--display); font-weight: 700; color: var(--brake); }
+.ctx-bar .mark { position: absolute; left: 50%; top: -10px; bottom: -10px; width: 3px; background: var(--ink); transform: translateX(-1.5px); }
+.ctx-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ctx-axis b { color: var(--ink); font-weight: 500; }
+.rules3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.rule { border-top: 3px solid var(--steer); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rule h3 { font-size: 18px; font-weight: 700; font-stretch: 100%; }
+.rule p { font-size: 14.5px; color: var(--muted); }
+
+/* Two-up */
+.twoup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.twoup > * { min-width: 0; }
+.card { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.card h3 { font-size: 20px; font-weight: 700; font-stretch: 100%; }
+.card p { font-size: 14.5px; color: var(--muted); }
+.card svg { display: block; width: 100%; height: auto; }
+
+/* Failure table */
+.fails { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15px; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 400; border-bottom: 2px solid var(--ink); }
+td:first-child { font-weight: 600; width: 36%; }
+td:first-child::before { content: "✕ "; color: var(--brake); font-weight: 700; }
+tr.open td:last-child { color: var(--brake); }
+
+/* Versus */
+.versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vs { padding: 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.vs + .vs { border-left: 2px solid var(--ink); }
+.vs h3 { font-size: 24px; font-weight: 800; font-stretch: 112%; }
+.vs .use { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.vs ul { margin: 0; padding-left: 18px; font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+.vs.here { background: var(--steer-wash); }
+.vs a { color: var(--steer); font-size: 14px; }
+
+/* Mapping to the Ratcheting Protocol */
+.map { display: flex; flex-direction: column; }
+.map-row { display: grid; grid-template-columns: minmax(0, 1fr) 2em minmax(0, 1.5fr); gap: 0 12px; padding: 13px 18px; border-top: 1px solid var(--rule); align-items: baseline; }
+.map-row:first-child { border-top: 0; }
+.map-row.added { background: var(--go-wash); }
+.m-from b { font-family: var(--display); font-size: 17px; font-weight: 700; }
+.m-from span { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.m-arrow { color: var(--go); font-weight: 700; text-align: center; }
+.m-to { font-size: 14.5px; color: var(--muted); }
+.m-to code { color: var(--ink); }
+.map-link { font-size: 15px; }
+.map-link a { color: var(--steer); font-weight: 600; }
+@media (max-width: 560px) { .map-row { grid-template-columns: 1fr; gap: 4px; } .m-arrow { display: none; } }
+
+footer { border-top: 1px solid var(--rule); padding-top: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; max-width: 92ch; }
+footer a { color: var(--steer); }
+a:focus-visible { outline: 2px solid var(--steer); outline-offset: 2px; }
+
+@media (max-width: 860px) {
+  .hero, .twoup { grid-template-columns: 1fr; }
+  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage { border-left: 1px solid var(--rule) !important; border-top: 1px solid var(--rule) !important; }
+  .stage:nth-child(odd) { border-left: 0 !important; }
+  .stage:nth-child(-n+2) { border-top: 0 !important; }
+  .rules3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .stages, .versus { grid-template-columns: 1fr; }
+  .stage { border-left: 0 !important; }
+  .stage:nth-child(2) { border-top: 1px solid var(--rule) !important; }
+  .vs + .vs { border-left: 0; border-top: 2px solid var(--ink); }
+  .plate-row { grid-template-columns: 7.5em 1fr; }
+}
+</style>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-left">
+      <p class="eyebrow">Matt Pocock · AI Hero · infographic</p>
+      <h1>The Real<br>Engineering Loop<span>Day shift, night shift</span></h1>
+      <p class="definition">Matt's hands-on way of coding with agents. <b>You and the agent agree on what to build during the day shift.</b> The agent builds it during an unattended night shift. Then you check the result and feed what you find back into the backlog.</p>
+    </div>
+    <div class="hero-right">
+      <dl class="plate panel">
+        <div class="plate-head"><span>Spec plate</span><span>REL-01</span></div>
+        <div class="plate-row"><dt>Best for</dt><dd>New projects, exploratory work, complex moving parts</dd></div>
+        <div class="plate-row"><dt>You own</dt><dd>Alignment, architecture, QA</dd></div>
+        <div class="plate-row"><dt>Agent owns</dt><dd>Implementation and first-pass review</dd></div>
+        <div class="plate-row"><dt>Unit of work</dt><dd>A vertical slice, tagged AFK</dd></div>
+        <div class="plate-row"><dt>Context limit</dt><dd>About 100k tokens, Matt's own rule of thumb</dd></div>
+      </dl>
+      <blockquote class="quote">“Automate implementation, not ownership of quality.”<cite>A PRACTICAL AI CODING WORKFLOW, AI ENGINEER EUROPE 2026</cite></blockquote>
+    </div>
+  </header>
+
+  <!-- THE LOOP -->
+  <section aria-labelledby="loop-h">
+    <div class="section-head">
+      <p class="eyebrow">The loop</p>
+      <h2 id="loop-h">One pass, from idea to merged code</h2>
+      <p class="lede">The day shift turns a vague idea into a board of small, independent tickets. The night shift works through the tickets tagged AFK (away from keyboard). Anything QA finds goes back on the board.</p>
+    </div>
+    <div class="legend"><span class="lg-you"><i></i>You, with the agent</span><span class="lg-afk"><i></i>Agent, unattended</span><span class="lg-chk"><i></i>Checks</span></div>
+    <figure>
+      <div class="diagram panel">
+        <svg class="loop-svg" viewBox="0 0 1160 410" role="img" aria-label="Loop diagram. Day shift: a vague idea is grilled into an agreed design, written as a PRD, then split into a Kanban board of vertical slices. AFK issues drop to the night shift, where the agent implements with red-green-refactor tests, then an automated reviewer checks the commits in a fresh context. The branch goes up to human QA, which turns bugs into new issues on the board. Underneath, the codebase and skills feed the implementer (pulled) and the reviewer (pushed).">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+            <marker id="ah-steer" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head-steer"/></marker>
+            <marker id="ah-steel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head-steel"/></marker>
+          </defs>
+
+          <rect class="lane" x="100" y="30" width="1040" height="130"/>
+          <rect class="lane" x="100" y="190" width="1040" height="130"/>
+          <text class="lane-label" x="20" y="100">DAY</text>
+          <text class="lane-label" x="20" y="260">NIGHT</text>
+          <text class="lane-label" x="20" y="378">BASE</text>
+
+          <!-- day shift -->
+          <rect class="box-steer" x="110" y="70" width="100" height="60"/>
+          <text class="t" x="160" y="96" text-anchor="middle">Idea</text>
+          <text class="s" x="160" y="115" text-anchor="middle">still vague</text>
+
+          <rect class="box-steer" x="270" y="70" width="150" height="60"/>
+          <text class="t" x="345" y="96" text-anchor="middle">Grill Me</text>
+          <text class="s" x="345" y="115" text-anchor="middle">agree on a design</text>
+
+          <rect class="box-steer" x="480" y="70" width="130" height="60"/>
+          <text class="t" x="545" y="96" text-anchor="middle">PRD</text>
+          <text class="s" x="545" y="115" text-anchor="middle">the destination</text>
+
+          <rect class="box-steer" x="670" y="70" width="170" height="60"/>
+          <text class="t" x="755" y="96" text-anchor="middle">Kanban board</text>
+          <text class="s" x="755" y="115" text-anchor="middle">vertical slices + AFK tags</text>
+
+          <rect class="box-brake" x="960" y="70" width="160" height="60"/>
+          <text class="t" x="1040" y="96" text-anchor="middle">Human QA</text>
+          <text class="s" x="1040" y="115" text-anchor="middle">use it, read the code</text>
+
+          <!-- night shift -->
+          <text class="note" x="122" y="236">Runs while you're away.</text>
+          <text class="note" x="122" y="256">Rehearse a single iteration first,</text>
+          <text class="note" x="122" y="276">then let it loop.</text>
+
+          <rect class="box-go" x="670" y="225" width="170" height="60"/>
+          <text class="t" x="755" y="251" text-anchor="middle">Implement</text>
+          <text class="s" x="755" y="270" text-anchor="middle">TDD · Docker sandbox</text>
+
+          <rect class="box-brake" x="960" y="225" width="160" height="60"/>
+          <text class="t" x="1040" y="251" text-anchor="middle">AI review</text>
+          <text class="s" x="1040" y="270" text-anchor="middle">fresh context</text>
+
+          <!-- base -->
+          <rect class="box-band" x="110" y="350" width="1020" height="48"/>
+          <text class="t" x="128" y="379">Codebase + skills</text>
+          <text class="s" x="270" y="379">deep modules · clear interfaces · coding standards · tests at module boundaries</text>
+
+          <!-- edges: day -->
+          <line class="edge" x1="210" y1="100" x2="266" y2="100" marker-end="url(#ah)"/>
+          <text class="lbl" x="240" y="91" text-anchor="middle">Q&amp;A</text>
+          <line class="edge" x1="420" y1="100" x2="476" y2="100" marker-end="url(#ah)"/>
+          <text class="lbl" x="450" y="91" text-anchor="middle">agreed</text>
+          <line class="edge" x1="610" y1="100" x2="666" y2="100" marker-end="url(#ah)"/>
+          <text class="lbl" x="640" y="91" text-anchor="middle">split</text>
+
+          <!-- down to night -->
+          <line class="edge" x1="755" y1="130" x2="755" y2="221" marker-end="url(#ah)"/>
+          <text class="lbl" x="763" y="178">AFK issues</text>
+
+          <line class="edge" x1="840" y1="255" x2="956" y2="255" marker-end="url(#ah)"/>
+          <text class="lbl" x="898" y="246" text-anchor="middle">commits</text>
+
+          <line class="edge" x1="1040" y1="225" x2="1040" y2="134" marker-end="url(#ah)"/>
+          <text class="lbl" x="1048" y="178">branch</text>
+
+          <!-- QA loops back to board -->
+          <path class="edge-steer" d="M1040,70 V48 H780 V66" marker-end="url(#ah-steer)"/>
+          <text class="lbl" x="910" y="42" text-anchor="middle" style="fill:var(--steer)">bugs become new issues</text>
+
+          <!-- TDD inner loop -->
+          <path class="edge" d="M700,285 V302 H810 V289" marker-end="url(#ah)"/>
+          <text class="lbl" x="755" y="315" text-anchor="middle">red → green → refactor</text>
+
+          <!-- base feeds -->
+          <line class="edge-dash" x1="830" y1="350" x2="830" y2="289" marker-end="url(#ah-steel)"/>
+          <text class="lbl" x="838" y="338">pulled</text>
+          <line class="edge-dash" x1="1000" y1="350" x2="1000" y2="289" marker-end="url(#ah-steel)"/>
+          <text class="lbl" x="1008" y="338">pushed</text>
+        </svg>
+      </div>
+      <figcaption>Skills and standards reach the two agents in different ways. The implementer pulls in guidance when it needs it. The reviewer has the standards pushed to it up front, so it can check the work against them.</figcaption>
+    </figure>
+  </section>
+
+  <!-- STAGES -->
+  <section aria-labelledby="stages-h">
+    <div class="section-head">
+      <p class="eyebrow">Station by station</p>
+      <h2 id="stages-h">Six stations and who works each one</h2>
+    </div>
+    <div class="stages panel">
+      <div class="stage">
+        <div class="top"><span class="n">01</span><span class="who who-you">You + agent</span></div>
+        <h3>Align</h3>
+        <p>The <code>grill-me</code> skill questions you in rounds about the design. Each question comes with a recommended answer. Facts get looked up by a subagent; decisions come to you.</p>
+        <dl class="io"><dt>In</dt><dd>A vague idea, the repo</dd><dt>Out</dt><dd>A design you both agree on</dd></dl>
+      </div>
+      <div class="stage">
+        <div class="top"><span class="n">02</span><span class="who who-you">You + agent</span></div>
+        <h3>Write the PRD</h3>
+        <p>A product requirements document covering the problem, solution, user stories, implementation and testing decisions, and what's out of scope. It describes where you're headed, not a script to compile.</p>
+        <dl class="io"><dt>In</dt><dd>The agreed design</dd><dt>Out</dt><dd>PRD, with module boundaries you've checked</dd></dl>
+      </div>
+      <div class="stage">
+        <div class="top"><span class="n">03</span><span class="who who-you">You + agent</span></div>
+        <h3>Slice into issues</h3>
+        <p>Turn the PRD into a Kanban board of thin vertical slices with their blockers marked. Tag the ones an agent can do alone as AFK.</p>
+        <dl class="io"><dt>In</dt><dd>PRD</dd><dt>Out</dt><dd>Issues with dependencies and AFK tags</dd></dl>
+      </div>
+      <div class="stage">
+        <div class="top"><span class="n">04</span><span class="who who-afk">Agent · AFK</span></div>
+        <h3>Implement</h3>
+        <p>The agent picks the next unblocked AFK issue, explores the code, and works test-first in a sandbox. Run one iteration at a time until you trust the prompt.</p>
+        <dl class="io"><dt>In</dt><dd>Issues, recent commits, the prompt</dd><dt>Out</dt><dd>Commits with passing tests and types</dd></dl>
+      </div>
+      <div class="stage">
+        <div class="top"><span class="n">05</span><span class="who who-chk">Agent · AFK</span></div>
+        <h3>Automated review</h3>
+        <p>A separate session with a fresh context reviews the commits against standards it's given up front. Matt uses a stronger model here than for implementing.</p>
+        <dl class="io"><dt>In</dt><dd>Commits, the coding standards</dd><dt>Out</dt><dd>A reviewed branch</dd></dl>
+      </div>
+      <div class="stage">
+        <div class="top"><span class="n">06</span><span class="who who-chk">You</span></div>
+        <h3>QA and code review</h3>
+        <p>Try the feature and read the code. In his demo, tests and type checks passed, yet using the feature revealed a missing database table.</p>
+        <dl class="io"><dt>In</dt><dd>The branch</dd><dt>Out</dt><dd>Merged work, plus new issues</dd></dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- VERTICAL SLICES -->
+  <section aria-labelledby="slice-h">
+    <div class="section-head">
+      <p class="eyebrow">Unit of work</p>
+      <h2 id="slice-h">Slice vertically, not by layer</h2>
+      <p class="lede">A tracer bullet cuts through every layer and produces something you can see and test. Building one layer at a time pushes the first real feedback to the very end.</p>
+    </div>
+    <figure>
+      <div class="diagram panel">
+        <svg class="slice-svg" viewBox="0 0 780 240" role="img" aria-label="Comparison grid of UI, API and database layers. Horizontal slicing builds the whole database layer first, so the first working feature appears only after slice 3. Vertical slicing builds one thin column through all three layers, so slice 1 already works end to end.">
+          <text class="t" x="20" y="26">Horizontal: layer by layer</text>
+          <text class="lane-label" x="20" y="75">UI</text>
+          <text class="lane-label" x="20" y="125">API</text>
+          <text class="lane-label" x="20" y="175">DB</text>
+          <rect class="cell" x="70" y="50" width="70" height="40"/><rect class="cell" x="148" y="50" width="70" height="40"/><rect class="cell" x="226" y="50" width="70" height="40"/><rect class="cell" x="304" y="50" width="70" height="40"/>
+          <rect class="cell" x="70" y="100" width="70" height="40"/><rect class="cell" x="148" y="100" width="70" height="40"/><rect class="cell" x="226" y="100" width="70" height="40"/><rect class="cell" x="304" y="100" width="70" height="40"/>
+          <rect class="cell-hot" x="70" y="150" width="70" height="40"/><rect class="cell-hot" x="148" y="150" width="70" height="40"/><rect class="cell-hot" x="226" y="150" width="70" height="40"/><rect class="cell-hot" x="304" y="150" width="70" height="40"/>
+          <text class="num" x="105" y="76" text-anchor="middle">3</text><text class="num" x="183" y="76" text-anchor="middle">3</text><text class="num" x="261" y="76" text-anchor="middle">3</text><text class="num" x="339" y="76" text-anchor="middle">3</text>
+          <text class="num" x="105" y="126" text-anchor="middle">2</text><text class="num" x="183" y="126" text-anchor="middle">2</text><text class="num" x="261" y="126" text-anchor="middle">2</text><text class="num" x="339" y="126" text-anchor="middle">2</text>
+          <text class="num-hot" x="105" y="176" text-anchor="middle">1</text><text class="num-hot" x="183" y="176" text-anchor="middle">1</text><text class="num-hot" x="261" y="176" text-anchor="middle">1</text><text class="num-hot" x="339" y="176" text-anchor="middle">1</text>
+          <text class="lbl" x="70" y="220">First working feature: after slice 3</text>
+
+          <line x1="392" y1="20" x2="392" y2="225" stroke="currentColor" stroke-opacity=".25" stroke-width="1.5"/>
+
+          <text class="t" x="410" y="26">Vertical: tracer bullets</text>
+          <text class="lane-label" x="410" y="75">UI</text>
+          <text class="lane-label" x="410" y="125">API</text>
+          <text class="lane-label" x="410" y="175">DB</text>
+          <rect class="cell-hot" x="460" y="50" width="70" height="40"/><rect class="cell" x="538" y="50" width="70" height="40"/><rect class="cell" x="616" y="50" width="70" height="40"/><rect class="cell" x="694" y="50" width="70" height="40"/>
+          <rect class="cell-hot" x="460" y="100" width="70" height="40"/><rect class="cell" x="538" y="100" width="70" height="40"/><rect class="cell" x="616" y="100" width="70" height="40"/><rect class="cell" x="694" y="100" width="70" height="40"/>
+          <rect class="cell-hot" x="460" y="150" width="70" height="40"/><rect class="cell" x="538" y="150" width="70" height="40"/><rect class="cell" x="616" y="150" width="70" height="40"/><rect class="cell" x="694" y="150" width="70" height="40"/>
+          <text class="num-hot" x="495" y="76" text-anchor="middle">1</text><text class="num" x="573" y="76" text-anchor="middle">2</text><text class="num" x="651" y="76" text-anchor="middle">3</text><text class="num" x="729" y="76" text-anchor="middle">4</text>
+          <text class="num-hot" x="495" y="126" text-anchor="middle">1</text><text class="num" x="573" y="126" text-anchor="middle">2</text><text class="num" x="651" y="126" text-anchor="middle">3</text><text class="num" x="729" y="126" text-anchor="middle">4</text>
+          <text class="num-hot" x="495" y="176" text-anchor="middle">1</text><text class="num" x="573" y="176" text-anchor="middle">2</text><text class="num" x="651" y="176" text-anchor="middle">3</text><text class="num" x="729" y="176" text-anchor="middle">4</text>
+          <text class="lbl" x="460" y="220">First working feature: after slice 1</text>
+        </svg>
+      </div>
+      <figcaption>Matt's example: for "add gamification", he turned down a schema-and-service ticket that had no visible result. The first slice instead awards points for finishing a lesson and shows them on the dashboard.</figcaption>
+    </figure>
+  </section>
+
+  <!-- CONTEXT -->
+  <section aria-labelledby="ctx-h">
+    <div class="section-head">
+      <p class="eyebrow">The constraint everything is built around</p>
+      <h2 id="ctx-h">Stay in the smart zone</h2>
+      <p class="lede">The agent's decisions get worse as a conversation fills up. Matt designs the whole loop around short sessions and clean restarts.</p>
+    </div>
+    <div class="ctx panel">
+      <div class="ctx-bar" role="img" aria-label="Context window bar. The first half, up to about 100k tokens, is the smart zone. Beyond that is the dumb zone."><div class="smart">Smart zone</div><div class="dumb">Dumb zone</div><span class="mark"></span></div>
+      <div class="ctx-axis"><span>0</span><span>50k</span><b>~100k tokens</b><span>150k</span><span>200k</span></div>
+      <p class="lede" style="font-size:13px">The 100k mark is Matt's personal threshold, not a fixed rule. The bar shows an example 200k-token window.</p>
+    </div>
+    <div class="rules3">
+      <div class="rule"><h3>Reset, don't compact</h3><p>A fresh session starts from a known state. Compacting carries forward an imperfect summary of the old one.</p></div>
+      <div class="rule"><h3>Explore in subagents</h3><p>Expensive searches through the codebase run in separate subagents, which send back only short findings.</p></div>
+      <div class="rule"><h3>Write code for an agent with no memory</h3><p>Every session starts from scratch, so the codebase itself has to explain how things work.</p></div>
+    </div>
+  </section>
+
+  <!-- CODEBASE -->
+  <section aria-labelledby="code-h">
+    <div class="section-head">
+      <p class="eyebrow">The base layer</p>
+      <h2 id="code-h">Bad codebases make bad agents</h2>
+    </div>
+    <div class="twoup">
+      <div class="card panel">
+        <h3>Deep modules, not shallow ones</h3>
+        <svg viewBox="0 0 480 170" role="img" aria-label="A deep module has a small interface on top of a large body. Shallow modules have wide interfaces over thin bodies, wired together in many places.">
+          <rect class="ink-fill" x="60" y="20" width="90" height="12"/>
+          <rect class="wash-fill" x="60" y="32" width="90" height="100"/>
+          <text class="lbl" x="105" y="155" text-anchor="middle">deep</text>
+          <rect class="ink-fill" x="240" y="40" width="70" height="12"/><rect class="wash-fill" x="240" y="52" width="70" height="18"/>
+          <rect class="ink-fill" x="330" y="40" width="70" height="12"/><rect class="wash-fill" x="330" y="52" width="70" height="18"/>
+          <rect class="ink-fill" x="285" y="95" width="70" height="12"/><rect class="wash-fill" x="285" y="107" width="70" height="18"/>
+          <rect class="ink-fill" x="375" y="95" width="70" height="12"/><rect class="wash-fill" x="375" y="107" width="70" height="18"/>
+          <path class="wire" d="M310,61 H330 M275,70 V95 M365,70 V95 M400,61 H420 V95 M355,116 H375"/>
+          <text class="lbl" x="340" y="155" text-anchor="middle">shallow</text>
+        </svg>
+        <p>A deep module has a small interface (dark bar) and does a lot behind it. You design the interfaces and test at that boundary. The agent fills in the inside. Many shallow modules blur where tests belong and make them brittle.</p>
+      </div>
+      <div class="card panel">
+        <h3>Who keeps what</h3>
+        <svg viewBox="0 0 480 170" role="img" aria-label="Split of responsibilities. You keep strategic work: interfaces, the map of services and QA. The agent takes tactical work: internals behind strong tests, and first-pass review.">
+          <rect class="box-steer" x="10" y="10" width="220" height="150"/>
+          <rect class="box-go" x="250" y="10" width="220" height="150"/>
+          <text class="t" x="28" y="40">You · strategic</text>
+          <text class="s" x="28" y="70">Module interfaces</text>
+          <text class="s" x="28" y="92">Mental map of the services</text>
+          <text class="s" x="28" y="114">Product and design calls</text>
+          <text class="s" x="28" y="136">QA and final review</text>
+          <text class="t" x="268" y="40">Agent · tactical</text>
+          <text class="s" x="268" y="70">Internals behind tests</text>
+          <text class="s" x="268" y="92">Working through the board</text>
+          <text class="s" x="268" y="114">First-pass review</text>
+          <text class="s" x="268" y="136">Lookups during grilling</text>
+        </svg>
+        <p>This split comes from John Ousterhout's distinction between strategic and tactical programming. Agents handle tactical work well, which frees engineers to spend their time on strategic work.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAILURE MODES -->
+  <section aria-labelledby="fail-h">
+    <div class="section-head">
+      <p class="eyebrow">What goes wrong</p>
+      <h2 id="fail-h">Failure modes and what the loop does about them</h2>
+    </div>
+    <div class="fails panel">
+      <table>
+        <thead><tr><th>Failure</th><th>The loop's answer</th></tr></thead>
+        <tbody>
+          <tr><td>Long sessions drift into the dumb zone</td><td>Short sessions, clean resets, subagents for exploration</td></tr>
+          <tr><td>Treating the spec as something to compile</td><td>The PRD only describes the goal, and you keep reviewing the code itself</td></tr>
+          <tr><td>Building layer by layer</td><td>Vertical slices that work end to end from the first issue</td></tr>
+          <tr><td>Tests written after the code that only confirm what it already does</td><td>Red, green, refactor: the failing test comes first</td></tr>
+          <tr><td>Tests pass but the feature is broken</td><td>A person tries the feature during QA</td></tr>
+          <tr><td>Old PRDs mislead later agents</td><td>Close or delete planning documents once the work is done</td></tr>
+          <tr class="open"><td>Agents write more code than you can review</td><td>Still unsolved. Matt says he doesn't have a full answer yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- LOOP VS FACTORY -->
+  <section aria-labelledby="vs-h">
+    <div class="section-head">
+      <p class="eyebrow">Pick the right mode</p>
+      <h2 id="vs-h">Loop or Factory?</h2>
+    </div>
+    <div class="versus panel">
+      <div class="vs here">
+        <span class="use">You start each pass</span>
+        <h3>Real Engineering Loop</h3>
+        <ul><li>New projects and greenfield work</li><li>Exploratory work, where the design is still changing</li><li>Complex parts with many moving pieces</li></ul>
+      </div>
+      <div class="vs">
+        <span class="use">Triggers start the work</span>
+        <h3>Software Factory</h3>
+        <ul><li>Stacks of well-specified tickets</li><li>Teams sharing an existing codebase</li><li>Needs brakes in place first: checks, review, guardrails</li></ul>
+        <a href="https://claude.ai/artifact/28g7Xypb3mzBaJyUgMFXJF">See the Software Factory infographic</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- IN THE RATCHETING PROTOCOL -->
+  <section aria-labelledby="rp-h">
+    <div class="section-head">
+      <p class="eyebrow">Applied</p>
+      <h2 id="rp-h">How the Ratcheting Protocol uses this</h2>
+      <p class="lede">The loop is the backbone of the protocol's Phases 1 and 2. These are the stations it keeps, and the ones it changes.</p>
+    </div>
+    <div class="map panel">
+      <div class="map-row"><div class="m-from"><span>Loop station</span><b>Grill Me</b></div><div class="m-arrow">→</div><div class="m-to">Split in two. <b>SME capture</b> uses open questions with no suggested answers, so the experts aren't led. Then a <b>design grill</b> questions the owner, with recommended answers. Time-boxed <code>spike/</code> branches settle the unknowns.</div></div>
+      <div class="map-row"><div class="m-from"><span>Loop station</span><b>PRD as the destination</b></div><div class="m-arrow">→</div><div class="m-to"><code>docs/prd.md</code> with story IDs, each citing its source document. Stories stay in the PRD, not the tracker, until the v0 gate.</div></div>
+      <div class="map-row"><div class="m-from"><span>Loop station</span><b>Kanban of vertical slices</b></div><div class="m-arrow">→</div><div class="m-to">GitHub issues from a slice template: vertical, small, blockers recorded. New slices start <code>hitl</code> and become <code>afk</code> on purpose.</div></div>
+      <div class="map-row"><div class="m-from"><span>Loop station</span><b>Implement test-first</b></div><div class="m-arrow">→</div><div class="m-to">The <code>implement-slice</code> prompt runs on a typed branch. <code>fix/</code> and <code>hotfix/</code> PRs are refused without a test. Agents rehearse one issue at a time before they loop.</div></div>
+      <div class="map-row"><div class="m-from"><span>Loop station</span><b>AI review, fresh context</b></div><div class="m-arrow">→</div><div class="m-to">The <code>review-pr</code> prompt runs in a fresh session. Conventions, ADRs, the threat model and a security checklist are pushed into its context.</div></div>
+      <div class="map-row"><div class="m-from"><span>Loop station</span><b>Human QA</b></div><div class="m-arrow">→</div><div class="m-to">The v0 gate and <code>--preview</code> environments: use it with every role, and SMEs walk their own process before anything merges.</div></div>
+      <div class="map-row"><div class="m-from"><span>Loop principle</span><b>Stay in the smart zone</b></div><div class="m-arrow">→</div><div class="m-to"><code>RATCHETING.md</code> stays short. Playbooks and prompts load only when a step needs them. Each source is extracted in its own session.</div></div>
+      <div class="map-row added"><div class="m-from"><span>Added by the protocol</span><b>Best-of-N big swings</b></div><div class="m-arrow">+</div><div class="m-to">Phase 1 runs several swings (<code>swing/a</code>, <code>swing/b</code>…), compares them at the v0 gate, records the choice in an ADR and archives the rest.</div></div>
+    </div>
+    <p class="map-link">See the whole protocol: <a href="https://claude.ai/artifact/Ew1iJkZnFyVNQpZ6dzh4UE">The Ratcheting Protocol</a></p>
+  </section>
+
+  <footer>
+    <span>Sources: Matt Pocock, <a href="https://ai.engineer/talks/ai-coding-workflow">A Practical AI Coding Workflow</a> (AI Engineer Europe 2026), <a href="https://newsletter.pragmaticengineer.com/p/ai-skills-with-matt-pocock">AI skills with Matt Pocock</a> (The Pragmatic Engineer, Sep 2026), his <a href="https://github.com/mattpocock/skills">skills repo</a>, and the <a href="https://www.aihero.dev/cohorts/software-factories-for-real-engineers-xdy1m">Software Factories cohort page</a>, which names the Real Engineering Loop.</span>
+    <span>This is an unofficial summary, paraphrased except for the one marked quote. Matt's pages name the loop but don't lay out its steps, so the stations here come from his 2026 workflow talk. He has since said he has mixed feelings about strict TDD and now asks agents for proof the code works, with or without it.</span>
+  </footer>
+</div>

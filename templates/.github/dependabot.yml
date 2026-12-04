@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "security"]
+
+  # Phase 1 step 5: uncomment the stack's ecosystem(s).
+  # - package-ecosystem: "nuget"        # .NET
+  # - package-ecosystem: "pip"          # Python (or "uv")
+  # - package-ecosystem: "npm"          # Node / TypeScript
+  # - package-ecosystem: "docker"       # base images in Dockerfiles
+  #   directory: "/"
+  #   target-branch: "develop"
+  #   schedule:
+  #     interval: "weekly"
+  #   labels: ["dependencies", "security"]
+  #   groups:
+  #     minor-and-patch:
+  #       update-types: ["minor", "patch"]

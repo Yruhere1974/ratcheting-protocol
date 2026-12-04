@@ -1,0 +1,61 @@
+name: Slice
+description: A thin vertical slice of work — one session, one reviewable PR.
+title: "<verb-first title, e.g. 'Show points on the dashboard after lesson completion'>"
+labels: ["slice", "hitl"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A slice crosses every layer it needs and ends in something visible or provable by a test.
+        It starts labeled **hitl**. Swap to **afk** only if it follows an existing pattern and its acceptance tests are unambiguous.
+        Add **security** if any box under *Security impact* is ticked, and one **domain:** label.
+  - type: textarea
+    id: visible
+    attributes:
+      label: What's visible when done
+      description: What a person can see or do, or what a test proves, once this is merged.
+    validations:
+      required: true
+  - type: input
+    id: stories
+    attributes:
+      label: Stories / findings
+      description: Story IDs from docs/prd.md (US-07) or the v0 gate / QA finding this addresses.
+      placeholder: "US-07, US-09"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance tests
+      description: Given / when / then. Include the refusal case for roles and invalid input.
+    validations:
+      required: true
+  - type: input
+    id: blocked
+    attributes:
+      label: Blocked by
+      description: Issue numbers that must merge first. Also set GitHub's "blocked by" relationship.
+      placeholder: "#12, #15 — or 'none'"
+    validations:
+      required: true
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security impact
+      description: Tick all that apply. Any tick → add the `security` label (SecOps Challenger review required).
+      options:
+        - label: Touches authentication or authorization
+        - label: Reads or writes personal / restricted data
+        - label: Accepts external input (forms, APIs, files, webhooks)
+        - label: Adds or upgrades a dependency
+        - label: Changes CI/CD, infrastructure or secrets handling
+  - type: textarea
+    id: notes
+    attributes:
+      label: Pointers
+      description: Modules, ADRs, existing patterns to follow, synthetic data scenarios to use.
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope

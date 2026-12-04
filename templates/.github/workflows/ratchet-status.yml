@@ -1,0 +1,77 @@
+name: ratchet-status
+
+on:
+  pull_request:
+    branches: [develop, main]
+  schedule:
+    - cron: "0 7 * * 1"   # Monday morning: refresh the status issue
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Enforce the current check-in level on every PR.
+  mode-rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # to apply the security / hitl labels the checks call for
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Branch and work-type rules
+        env:
+          HEAD_REF: ${{ github.head_ref }}   # passed via env, never inlined: branch names are untrusted input
+          BASE_REF: ${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          bash .ratchet/tools/ratchet-status.sh --pr-checks "$HEAD_REF" "$BASE_REF" > checks.txt
+          code=$?
+          set -e
+          grep -v '^LABEL: ' checks.txt
+          cat checks.txt >> "$GITHUB_STEP_SUMMARY"
+          for label in $(sed -n 's/^LABEL: //p' checks.txt | sort -u); do
+            gh pr edit "$PR_NUMBER" --add-label "$label" || echo "Could not add label '$label' (fork PRs have a read-only token); add it by hand."
+          done
+          exit $code
+      - name: Mode only ratchets up
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash .ratchet/tools/ratchet-status.sh --check-state-change "origin/$BASE_REF"
+
+  # Weekly: open or update one issue when a mode switch is recommended or the repo has drifted.
+  status-issue:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build report
+        run: bash .ratchet/tools/ratchet-status.sh --markdown > status.md
+      - name: Open, update or close the status issue
+        run: |
+          gh label create ratchet-status --color FEF2C0 --description "Weekly mode report" --force >/dev/null
+          number="$(gh issue list --label ratchet-status --state open --json number --jq '.[0].number // empty')"
+          if grep -qE '⚠|✖' status.md; then
+            title="Ratchet status: $(head -n1 status.md | sed 's/^## Ratchet status: //')"
+            if [ -n "$number" ]; then
+              gh issue edit "$number" --title "$title" --body-file status.md
+            else
+              gh issue create --title "$title" --label ratchet-status --body-file status.md
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "All clear: no mode change recommended and no drift found."
+          fi
+          cat status.md >> "$GITHUB_STEP_SUMMARY"

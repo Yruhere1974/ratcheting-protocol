@@ -1,0 +1,14 @@
+# Ratcheting Protocol — keep raw client sources and secrets out of git
+docs/sources/raw/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+secrets/
+
+# Synthetic data output (commit the generator, not the dump)
+/data/generated/
+
+# Add stack-specific ignores below (Phase 1 step 5)

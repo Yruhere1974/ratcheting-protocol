@@ -1,0 +1,42 @@
+# deploy/requirements.yml — what this application needs to run.
+# The contract between this repo and the infrastructure that runs it (see .ratchet/playbooks/infra.md).
+# Drafted in the design grill, v1 by the PRD, met at the v0 gate.
+# Names only: never put secret VALUES here.
+# A change that needs infra work goes infra-first: two linked issues, the infra PR applied before the app PR.
+
+version: 1
+
+service:
+  name: app                     # the compose service / container app name
+  port: 8080                    # the port the app listens on inside the container
+  health: /health               # must return 200 when the app can serve traffic
+  replicas: 1                   # minimum running instances in production
+
+resources:
+  cpu: "0.5"                    # cores per instance
+  memory: 512Mi
+  storage: []                   # e.g. [{ name: uploads, size: 10Gi, backup: daily }]
+
+config:                         # non-secret environment variables the app reads
+  - APP_ENV
+  - APP_BASE_URL
+
+secrets:                        # secret NAMES the platform must provide (from the secrets store)
+  - DATABASE_URL
+  - OIDC_CLIENT_SECRET
+
+identity:
+  workload: managed             # managed | federated | none — how the app authenticates to other services
+  auth_provider: "TBD"          # the identity provider users sign in with (from the auth ADR)
+
+services:                       # managed services the app depends on
+  - kind: postgres
+    version: "16"
+    backup: daily
+    retention_days: 35          # from the data dictionary's retention rules
+
+network:
+  public: true                  # reachable from the internet?
+  outbound: []                  # systems the app must reach, e.g. [{ host: erp.internal, port: 443 }]
+
+environments: [dev, staging, production]
